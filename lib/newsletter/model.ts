@@ -1,7 +1,9 @@
 /**
  * BÜLTEN PLANI — ortak model (sunucu + istemci).
  *
- * Bülten haftada bir, PAZARTESİ gider; aylık plan Nisa Hanım'dan, onay Aslı
+ * Bülten haftada bir gider, ritmi PAZARTESİDİR — ama gün serbesttir
+ * (20240381; Sıraç, 26.12.2026: "neden istediğim tarihi seçemiyorum"): ekran
+ * pazartesiyi önerir, zorlamaz. Aylık plan Nisa Hanım'dan, onay Aslı
  * Hanım'dan. Gönderim panelde YOK (afcom-seo/27_bulten).
  *
  * 8.11.2026 toplantısı (Aslı Hanım): hafta sabit bölümlerden değil, NUMARALI
@@ -14,10 +16,10 @@ export type NewsletterStatus = "taslak" | "onayda" | "onaylandi" | "duzeltme" | 
 
 export const NEWSLETTER_STATUSES: { key: NewsletterStatus; label: string; tone: string }[] = [
   { key: "taslak", label: "Taslak", tone: "bg-surface-sunken text-muted" },
-  { key: "onayda", label: "Onayda", tone: "bg-warning/15 text-warning" },
-  { key: "onaylandi", label: "Onaylandı", tone: "bg-success/12 text-success" },
-  { key: "duzeltme", label: "Düzeltme", tone: "bg-danger/10 text-danger" },
-  { key: "gonderildi", label: "Gönderildi", tone: "bg-info/12 text-info" },
+  { key: "onayda", label: "Onayda", tone: "bg-warning-soft text-warning" },
+  { key: "onaylandi", label: "Onaylandı", tone: "bg-success-soft text-success" },
+  { key: "duzeltme", label: "Düzeltme", tone: "bg-danger-soft text-danger" },
+  { key: "gonderildi", label: "Gönderildi", tone: "bg-info-soft text-info" },
 ];
 
 export interface NewsletterProduct {
@@ -113,7 +115,7 @@ export const MAX_BLOCKS = 8;
 
 export interface NewsletterWeek {
   id: string | null;
-  send_date: string; // yyyy-MM-dd, pazartesi
+  send_date: string; // yyyy-MM-dd
   status: NewsletterStatus;
   subject: string;
   theme: string;
@@ -317,8 +319,29 @@ export function mondaysOfMonth(month: string): string[] {
 export const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 export const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-export function isMonday(iso: string): boolean {
+/** Gerçek bir takvim günü mü? ("2027-02-30" değil.) */
+export function isISODate(iso: string): boolean {
   if (!DATE_RE.test(iso)) return false;
   const d = new Date(`${iso}T00:00:00Z`);
-  return !Number.isNaN(d.getTime()) && d.getUTCDay() === 1 && d.toISOString().slice(0, 10) === iso;
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === iso;
+}
+
+export function isMonday(iso: string): boolean {
+  return isISODate(iso) && new Date(`${iso}T00:00:00Z`).getUTCDay() === 1;
+}
+
+/**
+ * Ayın giriş ekranındaki günler: o ay giden BÜTÜN bültenler + henüz bülteni
+ * olmayan haftaların pazartesisi. Bülteni çarşambaya alınmış haftanın
+ * pazartesisi ikinci bir boş kutu olarak durmaz.
+ */
+export function newsletterDays(month: string, sendDates: Iterable<string>): string[] {
+  const dates = [...sendDates];
+  const sunday = (monday: string) => {
+    const d = new Date(`${monday}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + 6);
+    return d.toISOString().slice(0, 10);
+  };
+  const open = mondaysOfMonth(month).filter((m) => !dates.some((d) => d >= m && d <= sunday(m)));
+  return [...dates.filter((d) => d.startsWith(month)), ...open].sort();
 }

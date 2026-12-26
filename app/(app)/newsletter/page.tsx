@@ -1,6 +1,6 @@
 import { randomUUID } from "crypto";
 import { redirectToSignIn } from "@/lib/auth/session-redirect";
-import { format, parseISO, subWeeks } from "date-fns";
+import { addDays, endOfMonth, format, parseISO, subDays, subWeeks } from "date-fns";
 import { tr } from "date-fns/locale";
 import { requireModuleMember } from "@/lib/modules/context";
 import { AccessDenied } from "@/components/modules/AccessDenied";
@@ -10,7 +10,7 @@ import { maybeDatabaseSetupRequired } from "@/lib/utils/supabase-errors";
 import { NewsletterMonth } from "@/components/newsletter/NewsletterMonth";
 import { NewsletterWeekEditor } from "@/components/newsletter/NewsletterWeekEditor";
 import {
-  emptyWeek, isMonday, mondaysOfMonth, MONTH_RE, NEWSLETTER_SELECT, normalizeWeek,
+  emptyWeek, isISODate, MONTH_RE, NEWSLETTER_SELECT, newsletterDays, normalizeWeek,
   type NewsletterBlock, type NewsletterWeek,
 } from "@/lib/newsletter/model";
 
@@ -21,9 +21,10 @@ export const metadata = { title: "Newsletter Plan" };
 /**
  * NEWSLETTER PLAN — haftalık bültenin aylık planı (06.11.2026 toplantısı).
  *
- * Bülten her PAZARTESİ gider. Aylık plan Excel'de tutuluyordu; artık burada:
- * Nisa Hanım hazırlar, Aslı Hanım onaylar. Giriş ekranı ayın pazartesileri —
- * TileGrid kutucukları (tek tasarım dili). Kutucuğa girince o haftanın planı.
+ * Aylık plan Excel'de tutuluyordu; artık burada: Nisa Hanım hazırlar, Aslı
+ * Hanım onaylar. Giriş ekranı ayın bültenleri + henüz bülteni olmayan
+ * haftaların pazartesisi — TileGrid kutucukları (tek tasarım dili). Kutucuğa
+ * girince o bültenin planı. Gün serbesttir (20240381), öneri pazartesi.
  *
  * Görünüm durumu ADRESTE: `?m=2026-11` ay, `?w=2026-11-16` hafta.
  * Gönderim panelde YOK — postayı afcom-seo/27_bulten atar; abone listesi
@@ -39,16 +40,18 @@ export default async function NewsletterPage({
   if (gate !== "ok" || !workspaceId || !user) return <AccessDenied />;
 
   const sp = await searchParams;
-  const week = sp.w && isMonday(sp.w) ? sp.w : null;
+  const week = sp.w && isISODate(sp.w) ? sp.w : null;
   /* Hafta seçiliyse ay onun ayıdır; yoksa adresteki ay; o da yoksa bu ay. */
   const month = week ? week.slice(0, 7) : sp.m && MONTH_RE.test(sp.m) ? sp.m : format(new Date(), "yyyy-MM");
-  const mondays = mondaysOfMonth(month);
-
-  const res = await supabase
-    .from("newsletter_weeks")
-    .select(NEWSLETTER_SELECT)
-    .eq("workspace_id", workspaceId)
-    .in("send_date", week ? [week] : mondays);
+  /* Ayın iki ucundan birer hafta fazlası okunur: ayın son pazartesisinin
+     bülteni ertesi ayın çarşambasına alınmış olabilir (bkz. newsletterDays). */
+  const first = parseISO(`${month}-01`);
+  const query = supabase.from("newsletter_weeks").select(NEWSLETTER_SELECT).eq("workspace_id", workspaceId);
+  const res = await (week
+    ? query.eq("send_date", week)
+    : query
+      .gte("send_date", format(subDays(first, 6), "yyyy-MM-dd"))
+      .lte("send_date", format(addDays(endOfMonth(first), 6), "yyyy-MM-dd")));
 
   const setup = maybeDatabaseSetupRequired(res.error);
   if (setup.setupRequired) {
@@ -127,7 +130,7 @@ export default async function NewsletterPage({
   return (
     <div className="w-full px-4 py-4 sm:px-6 lg:px-8">
       <ModulePageHeader title="Newsletter Plan" backHref="/documents" />
-      <NewsletterMonth month={month} weeks={mondays.map((d) => rows.get(d) ?? emptyWeek(d, randomUUID))} />
+      <NewsletterMonth month={month} weeks={newsletterDays(month, rows.keys()).map((d) => rows.get(d) ?? emptyWeek(d, randomUUID))} />
     </div>
   );
 }

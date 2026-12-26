@@ -8,20 +8,22 @@ import { toActionErrorMessage, isMissingSchemaError } from "@/lib/utils/supabase
 import { decodeEntities, WEBSITE_BASE } from "@/lib/collection/website";
 import { stockBySiteProduct } from "@/lib/stock/queries";
 import {
-  blocksFingerprint, defaultBlocks, isMonday, MAX_BLOCKS, NEWSLETTER_SELECT, normalizeWeek,
+  blocksFingerprint, defaultBlocks, isISODate, MAX_BLOCKS, NEWSLETTER_SELECT, normalizeWeek,
   type NewsletterProduct, type NewsletterWeek,
 } from "@/lib/newsletter/model";
 
 /**
- * BÜLTEN PLANI (20240369 → 20240372) — bir pazartesinin planını kaydeder.
+ * BÜLTEN PLANI (20240369 → 20240372 → 20240381) — bir günün bültenini kaydeder.
  *
- * Satır ilk düzenlemede doğar (workspace + pazartesi tekil). Konu satırı,
+ * Satır ilk düzenlemede doğar (workspace + gün tekil). Konu satırı,
  * tema, not ve durum alan alan; bloklar (sıra dahil) tek parça kaydedilir.
  * Rol kısıtı yok — izleyici dışında herkes yazar.
  */
 
 const AUTH_REQUIRED = "Kimlik doğrulama gerekli.";
 const SETUP_PENDING = "Bülten planı için veritabanı güncellemesi bekleniyor (20240372).";
+/** 20240381 uygulanmadan pazartesi dışında bir gün yazılamaz (eski kısıt). */
+const DAY_PENDING = "Pazartesi dışındaki günler için veritabanı güncellemesi bekleniyor (20240381).";
 
 async function getCtx(supabase: Awaited<ReturnType<typeof createClient>>) {
   const { data: { user } } = await supabase.auth.getUser();
@@ -86,7 +88,7 @@ export async function saveNewsletterWeek(
   patch: NewsletterPatch,
   baseBlocks?: string,
 ): Promise<SaveNewsletterResult> {
-  if (!isMonday(sendDate)) return { error: "Bülten tarihi pazartesi olmalı." };
+  if (!isISODate(sendDate)) return { error: "Bülten tarihi geçersiz." };
   const parsed = PatchSchema.safeParse(patch);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Geçersiz alan." };
 
@@ -142,6 +144,7 @@ export async function saveNewsletterWeek(
   if (res.error) {
     /* İki kişi aynı boş haftayı aynı anda açıp yazdı: satırı öteki açtı. */
     if (res.error.code === "23505") return { error: CONFLICT, conflict: true };
+    if (res.error.code === "23514") return { error: DAY_PENDING };
     return { error: isMissingSchemaError(res.error) ? SETUP_PENDING : toActionErrorMessage(res.error) };
   }
   return { ok: true, id: (res.data as { id: string }).id };
@@ -149,7 +152,7 @@ export async function saveNewsletterWeek(
 
 /** Haftanın sunucudaki güncel hâli — açık ekran başkasının değişikliğini alsın. */
 export async function fetchNewsletterWeek(sendDate: string): Promise<{ ok: true; week: NewsletterWeek | null } | { error: string }> {
-  if (!isMonday(sendDate)) return { error: "Bülten tarihi pazartesi olmalı." };
+  if (!isISODate(sendDate)) return { error: "Bülten tarihi geçersiz." };
   const supabase = await createClient();
   const ctx = await getCtx(supabase);
   if (!ctx) return { error: AUTH_REQUIRED };

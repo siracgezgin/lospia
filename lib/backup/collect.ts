@@ -88,6 +88,8 @@ const WORKSPACE_TABLES = [
   "workspace_rules",
   "workspace_seasons",
   "workspace_suppliers",
+  /* Yıllık plan (20240380) — bülten satırı newsletter_weeks'te. */
+  "year_plan_items",
 ] as const;
 
 /* Yedeğe GİRMEYENLER ve nedenleri — üçü de "gereksiz log" sınıfıdır, işin
