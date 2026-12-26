@@ -7,9 +7,10 @@
  * erişim requireModuleMember ile korunur, satır her zaman kullanıcının
  * çalışma alanıyla eşleştirilir (RLS ayrıca kısıtlar), indirme günlüğe yazılır.
  *
- * xlsx: BÜTÜN sayfalar (sekmeler) ayrı sayfa olarak yazılır; biçim (kalın /
- * italik / renk / kenarlık / hizalama / sayı biçimi), sütun genişlikleri,
- * satır yükseklikleri, birleştirmeler ve dondurulmuş başlık satırı korunur.
+ * xlsx: BÜTÜN sayfalar (sekmeler) ayrı sayfa olarak yazılır; biçim (yazı
+ * tipi / punto / renk / kenarlık / hizalama / sayı biçimi kodu), sütun
+ * genişlikleri, satır yükseklikleri, gizli satır ve sütunlar, birleştirmeler,
+ * dondurulmuş bölmeler, bağlantılar ve sekme rengi korunur.
  * csv: yalnız ETKİN sayfa — CSV tek ızgaradır, biçim taşımaz.
  *
  * Formüller FORMÜL olarak yazılır (sonucuyla birlikte). Uygulamanın formül
@@ -27,11 +28,12 @@ import ExcelJS from "exceljs";
 import { requireModuleMember } from "@/lib/modules/context";
 import { logWorkspaceActivity, WORKSPACE_ACTIONS } from "@/lib/activity/log-workspace-activity";
 import {
-  fromLegacy, emptyWorkbook, activeSheet, mergesOf, colWidth, rowHeight,
-  DEFAULT_COL_W, ROW_H, key, type Sheet, type CellStyle,
+  fromLegacy, emptyWorkbook, activeSheet, mergesOf, colWidth, rowHeight, styleIn,
+  key, type BorderSide, type Sheet, type CellStyle,
 } from "@/lib/sheets/model";
 import { evaluateSheet, isError, toExcelFormula, type Scalar } from "@/lib/sheets/formula";
-import { formatValue, alignOf } from "@/lib/sheets/format";
+import { formatValue } from "@/lib/sheets/format";
+import { isDatePattern } from "@/lib/sheets/number-format";
 
 export const dynamic = "force-dynamic";
 
@@ -43,6 +45,8 @@ function argb(hex?: string): string | null {
 }
 
 function numFmtOf(style: CellStyle | undefined): string | null {
+  /* Dosyadan gelen kod AYNEN geri yazılır ($ hücresi ₺ olmasın). */
+  if (style?.nf) return style.nf;
   const d = Math.max(0, Math.min(6, style?.d ?? -1));
   const dec = (fallback: number) => {
     const n = style?.d === undefined ? fallback : d;
@@ -80,6 +84,19 @@ function usedRange(sheet: Sheet): { rows: number; cols: number } {
     rows: Math.min(sheet.rows, maxR + 1),
     cols: Math.min(sheet.cols, maxC + 1),
   };
+}
+
+const SIDE_NAMES: Record<BorderSide, "top" | "left" | "bottom" | "right"> = { t: "top", l: "left", b: "bottom", r: "right" };
+
+/** Hücre kenarlığı. Ayrıntısı (`bs`) olmayan eski kenarlık ince gridir. */
+function bordersOf(style: CellStyle): Partial<ExcelJS.Borders> | null {
+  const out: Partial<ExcelJS.Borders> = {};
+  for (const side of (style.bd ?? "") as Iterable<BorderSide>) {
+    if (!SIDE_NAMES[side]) continue;
+    const [line, color] = (style.bs?.[side] ?? "thin #d9dce1").split(" ");
+    out[SIDE_NAMES[side]] = { style: line as ExcelJS.BorderStyle, color: { argb: argb(color) ?? "FF000000" } };
+  }
+  return Object.keys(out).length ? out : null;
 }
 
 /** Skaler → ExcelJS hücre değeri. Sayı sayı kalır; hata/boolean metin olur. */
@@ -273,20 +290,36 @@ export async function GET(
     const values = evaluateSheet(wb, sheet);
     const { rows, cols } = usedRange(sheet);
 
+    /* Varsayılan ölçüler: panelde sayfanın kendi varsayılanı varsa (yeni ve
+       yeni aktarılmış sayfalar) dosyaya da o yazılır. */
+    if (sheet.dh) ws.properties.defaultRowHeight = sheet.dh * 0.75;
+    if (sheet.dw) ws.properties.defaultColWidth = sheet.dw / 7;
+    const tab = argb(sheet.tab);
+    if (tab) ws.properties.tabColor = { argb: tab };
+
     for (let c = 0; c < Math.max(cols, 1); c++) {
       /* px → Excel karakter genişliği. İçe aktarım `karakter × 7` kullanıyor;
          burada `(px − 5) / 7` vardı ve dosya her içe-dışa turunda sütun başına
          ~0,7 karakter DARALIYORDU. İkisi artık birbirinin tersi. */
-      ws.getColumn(c + 1).width = Math.max(4, (colWidth(sheet, c) || DEFAULT_COL_W) / 7);
+      const px = colWidth(sheet, c);
+      const col = ws.getColumn(c + 1);
+      if (px === 0) col.hidden = true;
+      else col.width = Math.max(1, px / 7);
     }
 
     for (let r = 0; r < rows; r++) {
-      const h = rowHeight(sheet, r);
-      if (h && h !== ROW_H) ws.getRow(r + 1).height = h * 0.75; // px → punto
+      /* Yalnız ELLE verilmiş yükseklik yazılır; gerisi dosyanın varsayılanıdır
+         (kaydırılan metinde Excel satırı kendisi açar). */
+      if (sheet.rowH?.[r] !== undefined) {
+        const h = rowHeight(sheet, r);
+        if (h === 0) ws.getRow(r + 1).hidden = true;
+        else ws.getRow(r + 1).height = h * 0.75; // px → punto
+      }
 
       for (let c = 0; c < cols; c++) {
         const src = sheet.cells[key(r, c)];
-        const style = src?.s;
+        const own = src?.s;
+        const style = styleIn(sheet, own);
         const raw = values.get(key(r, c)) ?? "";
         const target = ws.getCell(r + 1, c + 1);
 
@@ -294,19 +327,25 @@ export async function GET(
         const xf = src?.f ? toExcelFormula(src.f, safeNameOf) : null;
         const date = xf ? null : dateOf(raw, style);
         if (xf) target.value = { formula: xf, result: formulaResult(raw) } as ExcelJS.CellFormulaValue;
+        else if (src?.href && v !== null) target.value = { text: String(v), hyperlink: src.href };
         else if (date) target.value = date;
         else if (v !== null) target.value = v;
-        if (!style && v === null && !xf) continue;
+        if (!own && v === null && !xf) continue;
 
-        const fmt = date ? "dd.mm.yyyy" : numFmtOf(style);
+        const fmt = date && !(style?.nf && isDatePattern(style.nf)) ? "dd.mm.yyyy" : numFmtOf(style);
         if (fmt) target.numFmt = fmt;
 
+        /* Yazı tipi TAM yazılır: adı ve puntosu olmayan <font> Excel'de
+           varsayılandan farklı görünüyordu. */
         const fg = argb(style?.fg);
-        if (style?.b || style?.i || style?.u || fg) {
+        if (style?.b || style?.i || style?.u || style?.x || fg || style?.ff || style?.fs) {
           target.font = {
+            name: style?.ff ?? "Calibri",
+            size: style?.fs ?? 11,
             bold: !!style?.b,
             italic: !!style?.i,
             underline: !!style?.u,
+            strike: !!style?.x,
             ...(fg ? { color: { argb: fg } } : {}),
           };
         }
@@ -316,24 +355,19 @@ export async function GET(
           target.fill = { type: "pattern", pattern: "solid", fgColor: { argb: bg } };
         }
 
-        const horizontal = date && !style?.a ? "right" : alignOf(raw, style);
-        if (horizontal !== "left" || style?.w) {
+        /* Eski sayfada dikey yer: kaydırılan metin üstte, tek satır ortada. */
+        const va = style?.va ?? sheet.va ?? (style?.w ? "t" : "m");
+        if (style?.a || style?.w || style?.ind || va !== "b") {
           target.alignment = {
-            horizontal,
-            vertical: "middle",
+            ...(style?.a ? { horizontal: ({ l: "left", c: "center", r: "right" } as const)[style.a] } : {}),
+            vertical: ({ t: "top", m: "middle", b: "bottom" } as const)[va],
             ...(style?.w ? { wrapText: true } : {}),
+            ...(style?.ind ? { indent: style.ind } : {}),
           };
         }
 
-        if (style?.bd) {
-          const edge = { style: "thin" as const, color: { argb: "FFD9DCE1" } };
-          target.border = {
-            ...(style.bd.includes("t") ? { top: edge } : {}),
-            ...(style.bd.includes("l") ? { left: edge } : {}),
-            ...(style.bd.includes("b") ? { bottom: edge } : {}),
-            ...(style.bd.includes("r") ? { right: edge } : {}),
-          };
-        }
+        const border = style?.bd ? bordersOf(style) : null;
+        if (border) target.border = border;
       }
     }
 
@@ -346,8 +380,11 @@ export async function GET(
       }
     }
 
-    if (sheet.frozen && sheet.frozen > 0) {
-      ws.views = [{ state: "frozen", ySplit: sheet.frozen }];
+    const showGridLines = !sheet.noGrid;
+    if (sheet.frozen || sheet.frozenC) {
+      ws.views = [{ state: "frozen", ySplit: sheet.frozen ?? 0, xSplit: sheet.frozenC ?? 0, showGridLines }];
+    } else if (!showGridLines) {
+      ws.views = [{ state: "normal", showGridLines }];
     }
 
     /* Görseller hücrenin ÜSTÜNE, kapladığı aralık kadar yerleşir (içe

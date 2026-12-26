@@ -35,7 +35,20 @@ export type CellStyle = {
   /** yazı rengi (hex) */ fg?: string;
   /** kenarlık: t/l/b/r harflerinden oluşan dizi, ör "tb" = üst+alt */ bd?: string;
   /** metni kaydır (satır yüksekliği artar) */ w?: boolean;
+  /* ── 26.12.2026: Excel'in kalan biçimi. HEPSİ İSTEĞE BAĞLI; eski kayıtta
+     hiçbiri yoktur ve hücre eskisi gibi çizilir. ─────────────────────────── */
+  /** üstü çizili */ x?: boolean;
+  /** yazı tipi adı ("Arial"); yoksa Calibri */ ff?: string;
+  /** punto; yoksa 11 */ fs?: number;
+  /** dikey hizalama; yoksa sayfanın varsayılanı (Sheet.va) */ va?: "t" | "m" | "b";
+  /** girinti kademesi */ ind?: number;
+  /** Excel sayı biçimi kodu ("#,##0.00 [$€-41F]"). Varsa `n`/`d`den önce gelir. */ nf?: string;
+  /** Kenarlık ayrıntısı: kenar → "çizgi #renk" ("thin #000000", "medium …").
+   *  Hangi kenarların çizileceğini yine `bd` söyler; burada olmayan kenar
+   *  eski ince gri çizgidir. */ bs?: Partial<Record<BorderSide, string>>;
 };
+
+export type BorderSide = "t" | "l" | "b" | "r";
 
 /** Hücreye konan GÖRSEL — bayt değil REFERANS.
  *
@@ -74,6 +87,8 @@ export type Cell = {
   s?: CellStyle;
   /** Drive'dan seçilmiş görsel (varsa metnin yerine o çizilir). */
   img?: CellImage;
+  /** Bağlantı adresi — ⌘/Ctrl + tık açar. */
+  href?: string;
 };
 
 /** Tek bir sayfa (Excel'deki "Sheet1"). */
@@ -92,6 +107,25 @@ export type Sheet = {
   merges?: string[];
   /** üstte dondurulan satır sayısı */
   frozen?: number;
+  /** solda dondurulan sütun sayısı */
+  frozenC?: number;
+  /* SAYFANIN VARSAYILANLARI (26.12.2026). Yeni sayfalar ve yeni aktarımlar
+     Excel'in ölçüsüyle açılır; bu alanları OLMAYAN eski sayfa 128×30 ızgarada
+     ve eski dikey yerleşimde kalır — yoksa birden çok satıra yayılan
+     görsellerin yeri kayardı. */
+  /** varsayılan sütun genişliği (px) */ dw?: number;
+  /** varsayılan satır yüksekliği (px) */ dh?: number;
+  /** varsayılan dikey hizalama; yoksa kaydırılan metin üstte, tek satır ortada */
+  va?: "t" | "m" | "b";
+  /** sayfanın yazı tipi / puntosu (yoksa Calibri 11). Google E-Tablolar'dan
+   *  gelen dosyada her hücre "Arial 10" yazar; binlerce hücreye tek tek
+   *  yazmak yerine burada bir kez durur. */
+  ff?: string;
+  fs?: number;
+  /** kılavuz çizgileri gizli */
+  noGrid?: boolean;
+  /** sekme rengi (hex) */
+  tab?: string;
 };
 
 /**
@@ -116,10 +150,12 @@ export type GridSnapshot = {
   frozen?: number;
 };
 
+/** ESKİ sayfaların varsayılanı (bkz. Sheet.dw / Sheet.dh). */
 export const DEFAULT_COL_W = 128;
 export const ROW_H = 30;
-export const HEAD_H = 30;
-export const GUTTER_W = 52;
+/** Yeni sayfanın Excel ölçüleri: 10,3 karakter ve 15,75 punto. */
+export const XL_COL_W = 72;
+export const XL_ROW_H = 21;
 
 export const MAX_ROWS = 5000;
 export const MAX_COLS = 100;
@@ -175,8 +211,8 @@ export function newSheetId(): string {
   return `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 }
 
-export function emptySheet(name = "Sayfa1", rows = 100, cols = 20): Sheet {
-  return { id: newSheetId(), name, rows, cols, cells: {} };
+export function emptySheet(name = "Sayfa1", rows = 200, cols = 40): Sheet {
+  return { id: newSheetId(), name, rows, cols, cells: {}, dw: XL_COL_W, dh: XL_ROW_H, va: "b" };
 }
 
 export function emptyWorkbook(): WorkbookSnapshot {
@@ -185,6 +221,12 @@ export function emptyWorkbook(): WorkbookSnapshot {
 
 export function getCell(g: Sheet, r: number, c: number): Cell | undefined {
   return g.cells[key(r, c)];
+}
+
+/** Hücrenin GEÇERLİ biçimi: kendi alanları + sayfanın yazı tipi varsayılanı. */
+export function styleIn(g: Sheet, s: CellStyle | undefined): CellStyle | undefined {
+  if (!g.ff && !g.fs) return s;
+  return { ...(g.ff ? { ff: g.ff } : {}), ...(g.fs ? { fs: g.fs } : {}), ...(s ?? {}) };
 }
 
 /** Etkin sayfayı güvenli döndürür (indeks bozuksa ilk sayfa). */
@@ -257,12 +299,14 @@ export function isEmptyCell(cell: Cell | undefined): boolean {
   );
 }
 
+/** 0 = gizli sütun (Excel'deki gibi). */
 export function colWidth(g: Sheet, c: number): number {
-  return g.colW?.[c] ?? DEFAULT_COL_W;
+  return g.colW?.[c] ?? g.dw ?? DEFAULT_COL_W;
 }
 
+/** 0 = gizli satır. */
 export function rowHeight(g: Sheet, r: number): number {
-  return g.rowH?.[r] ?? ROW_H;
+  return g.rowH?.[r] ?? g.dh ?? ROW_H;
 }
 
 // ── Birleştirilmiş hücreler ─────────────────────────────────────────────────
@@ -289,6 +333,84 @@ export function mergeAt(g: Sheet, r: number, c: number): { rect: MergeRect; anch
     }
   }
   return null;
+}
+
+/** Hızlı arama: "satır:sütun" → içinde durduğu birleşme. `mergeAt` her çağrıda
+ *  bütün listeyi ayrıştırır; ızgara bir karede yüzlerce hücre çizerken bu
+ *  dizin kullanılır. */
+export function mergeIndex(g: Sheet): Map<string, MergeRect> {
+  const out = new Map<string, MergeRect>();
+  for (const m of mergesOf(g)) {
+    const r2 = Math.min(m.r2, g.rows - 1), c2 = Math.min(m.c2, g.cols - 1);
+    for (let r = m.r1; r <= r2; r++) for (let c = m.c1; c <= c2; c++) out.set(key(r, c), m);
+  }
+  return out;
+}
+
+/** İçinde değer, formül, görsel ya da biçim olan son satır ve sütun. */
+export function usedExtent(g: Sheet): { rows: number; cols: number } {
+  let rows = 0, cols = 0;
+  for (const k of Object.keys(g.cells)) {
+    const sep = k.indexOf(":");
+    rows = Math.max(rows, Number(k.slice(0, sep)) + 1);
+    cols = Math.max(cols, Number(k.slice(sep + 1)) + 1);
+  }
+  return { rows, cols };
+}
+
+/**
+ * ÇALIŞMA ALANI EKRANDAN KÜÇÜK KALMASIN. Aktarılan 13 sütunluk tablo M
+ * sütununda bitiyor, sağında gri boşluk kalıyordu; Excel'de ızgara sürer.
+ * Yalnız satır/sütun SAYISI büyür, hiçbir hücreye dokunulmaz ve kullanıcı
+ * değişiklik yapana kadar kaydedilmez.
+ */
+export function roomy(wb: WorkbookSnapshot): WorkbookSnapshot {
+  return {
+    ...wb,
+    sheets: wb.sheets.map((g) => {
+      const used = usedExtent(g);
+      const rows = Math.min(MAX_ROWS, Math.max(g.rows, 200, used.rows + 50));
+      const cols = Math.min(MAX_COLS, Math.max(g.cols, 40, used.cols + 6));
+      return rows === g.rows && cols === g.cols ? g : { ...g, rows, cols };
+    }),
+  };
+}
+
+/** `roomy`nin her sayfaya kattığı boş pay (sayfa kimliği → satır, sütun). */
+export function paddingOf(from: WorkbookSnapshot, to: WorkbookSnapshot): Map<string, { rows: number; cols: number }> {
+  const out = new Map<string, { rows: number; cols: number }>();
+  to.sheets.forEach((g, i) => {
+    const o = from.sheets[i];
+    if (o && o !== g) out.set(g.id, { rows: g.rows - o.rows, cols: g.cols - o.cols });
+  });
+  return out;
+}
+
+/**
+ * KAYDA GİDEN KİTAP. Açarken eklenen boş pay geri düşülür: eski bir tabloyu
+ * açıp yalnız sayfa sekmelerine bakmak kaydın ölçüsünü değiştirmesin. İçerik
+ * (hücre, birleştirme, hücrelere yayılan fotoğraf) hiçbir zaman dışarıda kalmaz.
+ */
+export function withoutPadding(wb: WorkbookSnapshot, pad: Map<string, { rows: number; cols: number }>): WorkbookSnapshot {
+  if (pad.size === 0) return wb;
+  return {
+    ...wb,
+    sheets: wb.sheets.map((g) => {
+      const p = pad.get(g.id);
+      if (!p) return g;
+      const need = usedExtent(g);
+      for (const m of mergesOf(g)) { need.rows = Math.max(need.rows, m.r2 + 1); need.cols = Math.max(need.cols, m.c2 + 1); }
+      for (const [k, cell] of Object.entries(g.cells)) {
+        if (!cell.img) continue;
+        const sep = k.indexOf(":");
+        need.rows = Math.max(need.rows, Number(k.slice(0, sep)) + (cell.img.rs ?? 1));
+        need.cols = Math.max(need.cols, Number(k.slice(sep + 1)) + (cell.img.cs ?? 1));
+      }
+      const rows = Math.min(g.rows, Math.max(1, g.rows - p.rows, need.rows));
+      const cols = Math.min(g.cols, Math.max(1, g.cols - p.cols, need.cols));
+      return rows === g.rows && cols === g.cols ? g : { ...g, rows, cols };
+    }),
+  };
 }
 
 // ── Geriye uyum ─────────────────────────────────────────────────────────────
@@ -322,6 +444,7 @@ export function fromLegacy(raw: unknown): WorkbookSnapshot | null {
         rowH: (sh.rowH ?? undefined) as Record<number, number> | undefined,
         merges: Array.isArray(sh.merges) ? (sh.merges as string[]) : undefined,
         frozen: typeof sh.frozen === "number" ? sh.frozen : undefined,
+        ...sheetExtras(sh),
       });
     });
     if (sheets.length === 0) return emptyWorkbook();
@@ -396,6 +519,21 @@ export function fromLegacy(raw: unknown): WorkbookSnapshot | null {
   }
 
   return null;
+}
+
+/** Sonradan eklenen isteğe bağlı sayfa alanları — burada sayılmayan alan
+ *  açılışta DÜŞER ve ilk kayıtta kaybolurdu. */
+function sheetExtras(sh: Record<string, unknown>): Partial<Sheet> {
+  const out: Partial<Sheet> = {};
+  if (typeof sh.frozenC === "number" && sh.frozenC > 0) out.frozenC = sh.frozenC;
+  if (typeof sh.dw === "number" && sh.dw > 0) out.dw = sh.dw;
+  if (typeof sh.dh === "number" && sh.dh > 0) out.dh = sh.dh;
+  if (sh.va === "t" || sh.va === "m" || sh.va === "b") out.va = sh.va;
+  if (typeof sh.ff === "string" && sh.ff) out.ff = sh.ff;
+  if (typeof sh.fs === "number" && sh.fs > 0) out.fs = sh.fs;
+  if (sh.noGrid === true) out.noGrid = true;
+  if (typeof sh.tab === "string" && sh.tab) out.tab = sh.tab;
+  return out;
 }
 
 function clampInt(v: unknown, min: number, max: number, fallback: number): number {

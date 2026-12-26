@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
-  Pencil, Info, Loader2, Check, AlertCircle, RotateCw, Download, Copy, Trash2, CloudOff, Maximize2, Minimize2,
+  Pencil, Info, Loader2, Check, AlertCircle, RotateCw, Download, Copy, Trash2, CloudOff, Ellipsis, X,
 } from "lucide-react";
 import {
   saveSpreadsheetSnapshot,
@@ -12,11 +12,10 @@ import {
   deleteOperationSpreadsheet,
 } from "@/lib/actions/sheets";
 import { emptyWorkbook, fromLegacy, type WorkbookSnapshot } from "@/lib/sheets/model";
-import { cn } from "@/lib/utils/cn";
-import { Button, IconButton } from "@/components/ui/Button";
 import { useConfirm } from "@/components/ui/useConfirm";
-import { ModulePageHeader } from "@/components/modules/ModulePageHeader";
 import { PresenceBar } from "@/components/ui/PresenceBar";
+import { OfficeBarButton, OfficeFrame, OfficeName, OfficeTitleBar } from "@/components/office/Office";
+import { MItem, MSep, Pop } from "./RibbonMenu";
 import { SpreadsheetEditor, type SheetEditorApi } from "./SpreadsheetEditor";
 import { SheetFormModal } from "./SheetFormModal";
 import type { OperationSpreadsheet, WorkspaceDepartment } from "@/types";
@@ -31,11 +30,8 @@ interface Props {
   /**
    * Tablonun GERÇEK konumu — kök klasörden buraya kadarki zincir.
    *
-   * Aslı Hanım (2026-09-07) "Nereye kaydetti?" diye sormuştu; cevabı başlığın
-   * altında küçük bir satıra yazılmıştı. Ama o satır ÖLÜ metindi ve kırıntı
-   * yolu aynı anda "AF Teamwork › Tablo" diyerek yanlış yeri gösteriyordu
-   * (Sıraç, 12.09.2026). Konum artık kırıntı yolunun kendisinde ve her halka
-   * kendi klasörünü açıyor — hem doğru hem tıklanır.
+   * Tablo tam ekran açılır, kırıntı yolu yoktur; başlık çubuğundaki geri oku
+   * tablonun KENDİ klasörüne döner (Sıraç, 2026-09-06: hep en başa dönüyordu).
    */
   folderTrail?: { id: string; name: string }[];
   /** Bakan kişinin kimliği — "kimle birlikte çalışıyorum" şeridi için. */
@@ -47,6 +43,8 @@ type SaveState = "clean" | "dirty" | "saving" | "saved" | "error" | "conflict";
 
 /** Yazma durduktan sonra kaydetmeye kadar beklenen süre. */
 const SAVE_DEBOUNCE_MS = 900;
+
+const UNREACHABLE = "Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.";
 
 /**
  * KAYDETME ARALIĞI TABLONUN BOYUNA GÖRE.
@@ -102,95 +100,8 @@ export function SheetDetailView({
   const [metaTitle, setMetaTitle] = useState(sheet.title);
   const [notice, setNotice] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
+  const [more, setMore] = useState<{ x: number; y: number } | null>(null);
   const [isBusy, startWork] = useTransition();
-
-  /* ── TAM EKRAN ──────────────────────────────────────────────────────────
-     Sıraç (2026-09-16, iki kez): "Excel gibi tam ekran olmalı."
-
-     Izgara `100dvh - 17.5rem` yüksekliğindeydi: sol menü, uygulama çubuğu,
-     kırıntı yolu, başlık ve araç çubuğu ekranın 280 pikselini yiyordu ve geriye
-     990 satırlık bir tablo için avuç içi kadar yer kalıyordu. Excel'de ızgara
-     ekranın kendisidir.
-
-     İKİ KATMAN AÇILIR:
-       1. Uygulama kabuğu (sol menü, üst çubuk, kırıntı) örtülür — düzenleyici
-          `fixed inset-0` ile ekranı kaplar.
-       2. TARAYICI kabuğu da kapatılır (Fullscreen API): sekmeler, adres
-          çubuğu, yer imleri. "Excel gibi" tam olarak bu demek; yalnız birinci
-          katmanı yapıp durmak, ekranın üçte birini tarayıcıya bırakırdı.
-
-     İkincisi BAŞARISIZ OLABİLİR (tarayıcı reddeder, izin yok, iframe). O
-     durumda birinci katman tek başına çalışmaya devam eder — özellik yarım
-     kalmaz, yalnız tarayıcı çubuğu görünür kalır. */
-  const [fullscreen, setFullscreen] = useState(false);
-  const fsRef = useRef<HTMLDivElement>(null);
-
-  /* TABLO EKRANIN ALTINA KADAR İNER (18.11.2026: "Excel neden yarım çıkıyor").
-     Yükseklik sabit bir çıkarmayla (100dvh − 17.5rem, telefonda − 23rem)
-     hesaplanıyordu; üstteki satırlar o kadar yer tutmadığı için tablonun
-     altında boşluk kalıyordu (masaüstünde ~110 px, telefonda alt gezinmenin
-     üstünde ~75 px — ızgaraya 260 px kalıyordu). Kabın üst kenarı ÖLÇÜLÜR ve
-     kalan yüksekliğin tamamı verilir: masaüstünde pencerenin altına, telefonda
-     ALT GEZİNMENİN üstüne kadar. Uyarı şeridi çıkınca (üst kap büyür) ya da
-     pencere değişince yeniden ölçülür. Sayfa `main` içinde kayar; ölçüm
-     kaydırılmamış konuma göredir. Sınıftaki sabit hesap yalnız ilk çizim
-     (ölçümden önce) içindir. */
-  useLayoutEffect(() => {
-    const el = fsRef.current;
-    if (!el) return;
-    const fit = () => {
-      if (fullscreen) { el.style.height = ""; return; }
-      const main = el.closest("main");
-      const top = el.getBoundingClientRect().top + (main?.scrollTop ?? 0);
-      const nav = document.querySelector<HTMLElement>('nav[aria-label="Alt gezinme"]');
-      const navTop = nav && nav.getClientRects().length ? nav.getBoundingClientRect().top : null;
-      const bottom = navTop !== null ? navTop - 12 : window.innerHeight - 16;
-      const min = navTop !== null ? 320 : 360;
-      let h = Math.max(min, Math.floor(bottom - top));
-      el.style.height = `${h}px`;
-      /* Sayfanın alt payları (sarmalayıcı dolgusu, alt gezinme payı) hesaba
-         katılmadan verilen yükseklik sayfayı birkaç piksel KAYDIRILIR yapıyordu
-         — tablo zaten kendi içinde kayıyor, ikinci kaydırma olmamalı. Taşma
-         ölçülür ve o kadar geri alınır. */
-      const over = main ? main.scrollHeight - main.clientHeight : 0;
-      if (over > 0 && h > min) { h = Math.max(min, h - over); el.style.height = `${h}px`; }
-    };
-    fit();
-    window.addEventListener("resize", fit);
-    const ro = typeof ResizeObserver !== "undefined" && el.parentElement ? new ResizeObserver(fit) : null;
-    if (ro && el.parentElement) ro.observe(el.parentElement);
-    return () => { window.removeEventListener("resize", fit); ro?.disconnect(); };
-  }, [fullscreen]);
-
-  const enterFullscreen = useCallback(() => {
-    setFullscreen(true);
-    const el = fsRef.current;
-    if (el && !document.fullscreenElement) {
-      void el.requestFullscreen?.().catch(() => { /* tarayıcı reddederse katman yeter */ });
-    }
-  }, []);
-
-  const exitFullscreen = useCallback(() => {
-    setFullscreen(false);
-    if (document.fullscreenElement) void document.exitFullscreen?.().catch(() => {});
-  }, []);
-
-  /* Kullanıcı Esc'e basınca tarayıcı tam ekrandan ÇIKAR ama bizim katman
-     açık kalırdı — ekran "kilitlenmiş" gibi görünürdü. İki durum tek yerden
-     eşitlenir. */
-  useEffect(() => {
-    const onChange = () => { if (!document.fullscreenElement) setFullscreen(false); };
-    document.addEventListener("fullscreenchange", onChange);
-    return () => document.removeEventListener("fullscreenchange", onChange);
-  }, []);
-
-  /* Tarayıcı tam ekranı hiç açılmadıysa Esc'in de bir karşılığı olmalı. */
-  useEffect(() => {
-    if (!fullscreen) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !document.fullscreenElement) setFullscreen(false); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [fullscreen]);
 
   /* İçerik düzenleme hakkı SUNUCUDAKİ kuralın aynısı (loadEditable, 20240346):
      AF Teamwork ortak çalışma alanıdır, içeriği çalışma alanındaki herkes
@@ -247,6 +158,8 @@ export function SheetDetailView({
   const revRef = useRef<number | null>(typeof sheet.snapshot_rev === "number" ? sheet.snapshot_rev : null);
   const conflictRef = useRef(false);
   const forceRef = useRef(false);
+  /** İstek sunucuya hiç ulaşmadı; bağlantı dönünce kendiliğinden denenir. */
+  const [unreachable, setUnreachable] = useState(false);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -272,8 +185,25 @@ export function SheetDetailView({
 
     const force = forceRef.current;
     forceRef.current = false;
-    const result = await saveSpreadsheetSnapshot(sheet.id, json, force ? null : revRef.current ?? undefined);
+    /* İnternet giderse istek HATA FIRLATIR. Yakalanmadığında `savingRef` açık
+       kalıyor, ekran "Kaydediliyor…"da takılıyor ve sayfa yenilenene kadar
+       hiçbir şey kaydedilmiyordu (26.12.2026). */
+    let result: Awaited<ReturnType<typeof saveSpreadsheetSnapshot>>;
+    try {
+      result = await saveSpreadsheetSnapshot(sheet.id, json, force ? null : revRef.current ?? undefined);
+    } catch {
+      savingRef.current = false;
+      queuedRef.current = false;
+      if (force) forceRef.current = true;
+      if (mountedRef.current) {
+        setSaveError(navigator.onLine ? "Sunucuya ulaşılamadı, yeniden denenecek" : "İnternet yok, bağlantı gelince kaydedilecek");
+        setSaveState("error");
+        setUnreachable(true);
+      }
+      return;
+    }
     savingRef.current = false;
+    if (mountedRef.current) setUnreachable(false);
 
     if ("error" in result && result.conflict) {
       conflictRef.current = true;
@@ -296,11 +226,14 @@ export function SheetDetailView({
     /* Boy her kayıtta ÖLÇÜLÜR, tahmin edilmez: tablo büyüdükçe aralık
        kendiliğinden uzar, satır silinince kısalır. */
     lastSizeRef.current = json.length;
-    dirtyRef.current = false;
+    /* Kayıt yoldayken yazılmış bir şey varsa zamanlayıcı bekliyordur: "kirli"
+       kalır, yoksa hemen sayfadan çıkan kullanıcının son yazdığı giderdi. */
+    const newer = timerRef.current !== null || queuedRef.current;
+    dirtyRef.current = newer;
     if (mountedRef.current) {
       setSaveError(null);
       setSavedAt(new Date());
-      setSaveState("saved");
+      setSaveState(newer ? "dirty" : "saved");
     }
     if (queuedRef.current) {
       queuedRef.current = false;
@@ -309,6 +242,14 @@ export function SheetDetailView({
   }, [readOnly, sheet.id]);
 
   useEffect(() => { runSaveRef.current = runSave; }, [runSave]);
+
+  useEffect(() => {
+    if (!unreachable) return;
+    const again = () => { void runSaveRef.current(); };
+    window.addEventListener("online", again);
+    const timer = window.setInterval(again, 10_000);
+    return () => { window.removeEventListener("online", again); window.clearInterval(timer); };
+  }, [unreachable]);
 
   const scheduleSave = useCallback(() => {
     if (readOnly) return;
@@ -344,11 +285,18 @@ export function SheetDetailView({
     function onHidden() {
       if (document.visibilityState === "hidden") flushNow();
     }
+    /* ⌘S alışkanlığı: tarayıcının "sayfayı kaydet" penceresi açılmasın,
+       bekleyen değişiklik hemen gitsin. */
+    function onSaveKey(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "s") { e.preventDefault(); flushNow(); }
+    }
 
+    window.addEventListener("keydown", onSaveKey);
     window.addEventListener("beforeunload", onBeforeUnload);
     window.addEventListener("blur", flushNow);
     document.addEventListener("visibilitychange", onHidden);
     return () => {
+      window.removeEventListener("keydown", onSaveKey);
       window.removeEventListener("beforeunload", onBeforeUnload);
       window.removeEventListener("blur", flushNow);
       document.removeEventListener("visibilitychange", onHidden);
@@ -404,6 +352,9 @@ export function SheetDetailView({
       } else if (mountedRef.current) {
         setNotice(null);
       }
+    }).catch(() => {
+      savedTitleRef.current = prev;
+      if (mountedRef.current) setNotice("Ad kaydedilemedi. Bağlantınızı kontrol edip tekrar deneyin.");
     });
   }, [sheet.id]);
 
@@ -492,7 +443,7 @@ export function SheetDetailView({
         if (timerRef.current) { clearTimeout(timerRef.current); timerRef.current = null; }
         await runSaveRef.current();
       }
-      const res = await duplicateOperationSpreadsheet(sheet.id);
+      const res = await duplicateOperationSpreadsheet(sheet.id).catch(() => ({ error: UNREACHABLE }));
       if ("error" in res) { setNotice(res.error); return; }
       router.push(`/sheets/${res.id}`);
     });
@@ -508,7 +459,7 @@ export function SheetDetailView({
     if (!ok) return;
     setNotice(null);
     startWork(async () => {
-      const res = await deleteOperationSpreadsheet(sheet.id);
+      const res = await deleteOperationSpreadsheet(sheet.id).catch(() => ({ error: UNREACHABLE }));
       if ("error" in res) { setNotice(res.error); return; }
       // Silinen tabloya bekleyen kaydı (ya da adı) göndermeyelim.
       abandonedRef.current = true;
@@ -524,110 +475,18 @@ export function SheetDetailView({
     ? savedAt.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })
     : null;
 
-  return (
-    <div className="w-full px-4 py-4 sm:px-6 lg:px-8">
-      {/* "Geri" TABLONUN KENDİ KLASÖRÜNE döner, köke değil. Önce hep
-          /documents'a gidiyordu ve bir klasörün içinden gelen kullanıcı en
-          başa atılıyordu (Sıraç, 2026-09-06). Klasör adreste taşındığı için
-          (DriveBrowser ?f=<id>) buradan üretmek yeterli; tarayıcı geçmişine
-          bağlı değil, doğrudan bağlantıyla açıldığında da doğru çalışır. */}
-      <ModulePageHeader
-        title={sheet.title}
-        /* Zincirin tamamı ELLE veriliyor: rota (`/sheets/<id>`) tablonun
-           hangi klasörde durduğunu bilmiyor, yalnız bu sayfa biliyor. */
-        crumbs={[
-          { label: "AF Teamwork", href: "/documents" },
-          ...folderTrail.map((f: { id: string; name: string }) => ({
-            label: f.name,
-            href: `/documents?f=${f.id}`,
-          })),
-          /* SON HALKA CANLI ADI GÖSTERİR. `metaTitle` yalnız künye penceresi
-             AÇILIRKEN dolduruluyor; satır içi ad kutusunda yazılan yeni ad
-             kaydedilip sayfa tazelenene kadar kırıntı yolu ESKİ adı yazmaya
-             devam ediyordu — aynı ekranda üstte bir ad, altta başka bir ad. */
-          { label: title || sheet.title },
-        ]}
-        rightSlot={
-          <>
-            {/* KİMLE BİRLİKTE ÇALIŞIYORUM — eylemlerin SOLUNDA durur.
-                Sağ uçtaki düğmeler tıklanan şeyler; yüzler bilgi taşıyor ve
-                tıklanmıyor, ikisi karışmasın. Kimse yoksa hiç çizilmez. */}
-            {/* ŞERİT AYNI ANDA TEK YERDE. Tam ekranda kendi ince çubuğunda
-                çiziliyor; ikisini birden bırakmak AYNI KANALA İKİ ABONELİK
-                demekti ve Supabase ikinci `subscribe` çağrısını reddedince
-                ekran komple çöküyordu ("Bu ekran açılamadı", Sıraç
-                2026-09-16). Sayfa başlığı zaten tam ekranda görünmüyor. */}
-            {!fullscreen && (
-              <PresenceBar channelKey={`sheet:${sheet.id}`} me={me} className="mr-1" />
-            )}
-            <IconButton
-              size="sm"
-              variant="secondary"
-              aria-label="Tam ekran"
-              title="Tam ekran — ızgara bütün ekranı kaplar (Esc ile çıkılır)"
-              onClick={enterFullscreen}
-            >
-              <Maximize2 size={13} aria-hidden />
-            </IconButton>
-            {/* İNDİRME: gerçek bir GET rotası (bkz. [id]/export/route.ts).
-                Excel'de açılabilmeyen bir tablo "Excel gibi" değildir. */}
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => void handleExport()}
-              loading={exporting}
-              title="Excel dosyası olarak indir (.xlsx)"
-            >
-              {!exporting && <Download size={13} aria-hidden />}
-              Excel&apos;e aktar
-            </Button>
-            <IconButton
-              size="sm"
-              variant="secondary"
-              aria-label="Bir kopyasını oluştur"
-              title="Bir kopyasını oluştur"
-              disabled={isBusy}
-              onClick={handleDuplicate}
-            >
-              <Copy size={13} aria-hidden />
-            </IconButton>
-            {canEditMeta && (
-              <Button
-                variant="secondary"
-                size="sm"
-                /* Formun göreceği ad, pencere AÇILDIĞI andaki kayıtlı addır;
-                   ref'i render sırasında okumak yasak (React kuralı). */
-                onClick={() => { setMetaTitle(savedTitleRef.current); setMetaOpen(true); }}
-              >
-                <Pencil size={13} aria-hidden />
-                Bilgileri düzenle
-              </Button>
-            )}
-            {canDelete && (
-              <IconButton
-                size="sm"
-                variant="secondary"
-                aria-label="Tabloyu sil"
-                title="Tabloyu sil"
-                disabled={isBusy}
-                onClick={() => void handleDelete()}
-                className="hover:border-danger/40 hover:bg-danger/10 hover:text-danger"
-              >
-                <Trash2 size={13} aria-hidden />
-              </IconButton>
-            )}
-          </>
-        }
-      />
+  const home = folderTrail[folderTrail.length - 1];
 
-      {/* Ad + kaydetme durumu tek satırda: dikey yer harcamadan "neredeyim"
-          ve "kaydedildi mi" sorularının ikisini de yanıtlar. */}
-      <div className="mb-2 flex min-w-0 items-center gap-2">
-        {/* Yetkisi olmayan kullanıcıya DÜZENLEME KONTROLÜ GÖSTERİLMEZ: devre
-            dışı bir metin kutusu "burayı değiştirebilirdim" diye okunuyor,
-            tıklanıyor, hiçbir şey olmuyordu. Yetkisiz gözde ad düz başlıktır. */}
-        {canEditMeta ? (
-          <input
+  return (
+    <OfficeFrame app="excel">
+      <OfficeTitleBar
+        app="excel"
+        backHref={home ? `/documents?f=${home.id}` : "/documents"}
+        backLabel={home ? `${home.name} klasörüne dön` : "AF Teamwork'e dön"}
+        /* Yetkisi olmayana DÜZENLEME KONTROLÜ GÖSTERİLMEZ: devre dışı kutu
+           "burayı değiştirebilirdim" diye okunuyordu. */
+        name={canEditMeta ? (
+          <OfficeName
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             onBlur={commitTitle}
@@ -635,9 +494,7 @@ export function SheetDetailView({
               if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); }
               if (e.key === "Escape") {
                 /* VAZGEÇ gerçekten vazgeçsin: `blur` React yeniden çizmeden
-                   tetikleniyor, bu yüzden yalnız state'i geri almak yetmiyordu
-                   — kaydedici hâlâ yazılmış adı görüyor ve onu gönderiyordu.
-                   Ref de burada geri alınır. */
+                   tetikleniyor, kaydedici hâlâ yazılmış adı görürdü. */
                 titleRef.current = savedTitleRef.current;
                 setTitle(savedTitleRef.current);
                 e.currentTarget.blur();
@@ -645,109 +502,85 @@ export function SheetDetailView({
             }}
             disabled={isBusy}
             aria-label="Tablo adı"
-            title="Tablo adını düzenlemek için tıklayın"
+            title="Adı değiştirmek için tıklayın"
             maxLength={300}
-            className="min-w-0 flex-1 truncate rounded-control border border-transparent bg-transparent px-2 py-1.5 text-[15px] font-medium text-ink transition-colors duration-150 hover:border-line focus:border-line-strong focus:bg-surface disabled:cursor-default disabled:border-transparent disabled:bg-transparent disabled:text-ink"
           />
         ) : (
-          <h2 className="min-w-0 flex-1 truncate px-2 py-1.5 text-[15px] font-medium text-ink" title={title}>
-            {title}
-          </h2>
+          <h1 className="min-w-0 truncate px-2 text-[15px] font-medium" title={title}>{title}</h1>
         )}
-
-        <SaveStatus
-          readOnly={readOnly}
-          state={saveState}
-          error={saveError}
-          savedClock={savedClock}
-          onRetry={() => { void runSaveRef.current(); }}
-          onOverwrite={() => { conflictRef.current = false; forceRef.current = true; void runSaveRef.current(); }}
-        />
-      </div>
-
-      {/* KONUM SATIRI KALDIRILDI: aynı bilgiyi kırıntı yolu zaten yazıyor ve
-          orada TIKLANABİLİR. İkisi birden durunca ekranda aynı yol iki kez
-          görünüyordu — biri üstte doğru, biri altta ölü metin. */}
+        status={
+          <SaveStatus
+            readOnly={readOnly}
+            state={saveState}
+            error={saveError}
+            savedClock={savedClock}
+            onRetry={() => { void runSaveRef.current(); }}
+            onOverwrite={() => { conflictRef.current = false; forceRef.current = true; void runSaveRef.current(); }}
+          />
+        }
+        /* KİMLE BİRLİKTE ÇALIŞIYORUM — kimse yoksa hiç çizilmez. */
+        people={<PresenceBar channelKey={`sheet:${sheet.id}`} me={me} className="shrink-0 text-ink max-sm:hidden" />}
+        actions={
+          <>
+            {/* İNDİRME: gerçek bir GET rotası (bkz. [id]/export/route.ts). */}
+            <OfficeBarButton onClick={() => void handleExport()} disabled={exporting} title="Excel dosyası olarak indir (.xlsx)">
+              {exporting ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <Download size={16} aria-hidden />}
+              <span className="max-sm:sr-only">İndir</span>
+            </OfficeBarButton>
+            <OfficeBarButton
+              aria-label="Diğer işlemler"
+              title="Diğer işlemler"
+              aria-haspopup="menu"
+              aria-expanded={!!more}
+              className="px-2"
+              onClick={(e) => { const b = e.currentTarget.getBoundingClientRect(); setMore({ x: b.right - 220, y: b.bottom + 4 }); }}
+            >
+              <Ellipsis size={18} aria-hidden />
+            </OfficeBarButton>
+          </>
+        }
+      />
+      {more && (
+        <Pop x={more.x} y={more.y} label="Diğer işlemler" onClose={() => setMore(null)} className="w-56">
+          <MItem icon={<Copy size={15} />} disabled={isBusy} onClick={() => { setMore(null); handleDuplicate(); }}>Kopyasını oluştur</MItem>
+          {canEditMeta && (
+            /* Formun göreceği ad, pencere AÇILDIĞI andaki kayıtlı addır. */
+            <MItem icon={<Pencil size={15} />} onClick={() => { setMore(null); setMetaTitle(savedTitleRef.current); setMetaOpen(true); }}>Bilgileri düzenle</MItem>
+          )}
+          {canDelete && (
+            <>
+              <MSep />
+              <MItem icon={<Trash2 size={15} />} danger disabled={isBusy} onClick={() => { setMore(null); void handleDelete(); }}>Tabloyu sil</MItem>
+            </>
+          )}
+        </Pop>
+      )}
 
       {notice && (
-        <div
-          role="alert"
-          className="anim-fade-down mb-2 flex items-start gap-2 rounded-control border border-danger/30 bg-danger/10 px-3 py-2 text-[12.5px] leading-relaxed text-danger"
-        >
-          <AlertCircle size={14} className="mt-0.5 shrink-0" aria-hidden />
-          <span className="min-w-0 break-words">{notice}</span>
+        <div role="alert" className="anim-fade-down flex shrink-0 items-center gap-2 border-b border-danger/30 bg-danger-soft px-3 py-2 text-[13px] text-danger">
+          <AlertCircle size={15} className="shrink-0" aria-hidden />
+          <span className="min-w-0 flex-1 break-words">{notice}</span>
+          <button type="button" onClick={() => setNotice(null)} aria-label="Kapat" className="tap-target grid size-6 shrink-0 place-items-center rounded-[4px] transition-colors duration-150 hover:bg-danger/10"><X size={14} aria-hidden /></button>
         </div>
       )}
-
       {readOnly && (
-        <div role="status" className="anim-fade-up mb-3 flex items-start gap-2 rounded-card border border-hairline bg-surface-muted px-3.5 py-2.5 text-[13.5px] leading-relaxed text-muted">
-          <Info size={14} className="mt-0.5 shrink-0" aria-hidden />
-          {/* Üçüncü dal KALDIRILDI: "düzenleme yetkisi tablo sahibine ve
-              yöneticilere aittir" cümlesi artık doğru değil — tabloyu gören
-              herkes düzenliyor (20240346). Salt okunurluğun tek sebebi kilit
-              ya da arşiv. */}
+        <div role="status" className="flex shrink-0 items-center gap-2 border-b border-hairline bg-warning-soft px-3 py-2 text-[13px] text-ink">
+          <Info size={15} className="shrink-0 text-warning" aria-hidden />
+          {/* Tabloyu gören herkes düzenler (20240346); salt okunurluğun tek
+              sebebi kilit ya da arşivdir. */}
           {sheet.status === "locked"
-            ? "Bu tablo kilitli — içerik salt okunur. Düzenlemek için bir yönetici tablonun durumunu değiştirmelidir."
-            : "Bu tablo arşivlendi — içerik salt okunur."}
+            ? "Bu tablo kilitli, içerik salt okunur. Düzenlemek için bir yönetici tablonun durumunu değiştirmelidir."
+            : "Bu tablo arşivlendi, içerik salt okunur."}
         </div>
       )}
 
-      {/* Tam yükseklik: hesap tablosu ekranın kalanını doldursun, sayfa
-          kaydırmasın — Excel'de olduğu gibi ızgaranın KENDİSİ kayar.
-          dvh: telefonda adres çubuğu açılıp kapanınca kutu taşmasın.
-          min-w-0: geniş ızgara SAYFAYI değil kendi kabını kaydırsın
-          (gövdede yatay kaydırma yasak; kaydırma kabı düzenleyicinin içinde). */}
-      {/* Telefonda üst çubuk ALT ALTA diziliyor (geri satırı + aksiyon satırı)
-          ve altta mobil gezinme var: aynı çıkarma değeri kullanılırsa ızgara
-          ekranın altından taşıp sayfayı ikinci kez kaydırılır hâle getiriyordu.
-          Bu yüzden mobilde daha fazla, sm'den itibaren daha az düşülür. */}
-      <div
-        ref={fsRef}
-        className={cn(
-          "w-full min-w-0",
-          fullscreen
-            /* Tam ekranda ızgara kabın KALANINI alır (flex-1), sabit bir
-               yükseklik hesabı değil: üstteki ince şerit ne kadar yer tutarsa
-               tutsun, altı ızgaradır. */
-            ? "fixed inset-0 z-[60] flex flex-col gap-2 bg-app p-2"
-            : "h-[calc(100dvh-23rem)] min-h-[320px] sm:h-[calc(100dvh-17.5rem)] sm:min-h-[360px]",
-        )}
-      >
-        {fullscreen && (
-          /* TAM EKRANDA TEK ŞERİT: ad, kimin içeride olduğu ve çıkış. Araç
-             çubuğu zaten düzenleyicinin içinde; buraya başka bir şey koymak
-             kazanılan yeri geri vermek olurdu. */
-          <div className="flex shrink-0 items-center justify-between gap-2 px-1">
-            {/* Tam ekranda da CANLI ad (bkz. kırıntı yolundaki aynı not). */}
-            <span className="min-w-0 truncate text-[14px] font-semibold tracking-tight text-ink">
-              {title || sheet.title}
-            </span>
-            <span className="flex shrink-0 items-center gap-2">
-              <PresenceBar channelKey={`sheet:${sheet.id}`} me={me} />
-              <Button variant="secondary" size="sm" onClick={exitFullscreen} title="Tam ekrandan çık (Esc)">
-                <Minimize2 size={13} aria-hidden /> Çık
-              </Button>
-            </span>
-          </div>
-        )}
-        {/* YÜKSEKLİK ZİNCİRİNİN KIRIK HALKASI BURADAYDI.
-            Sıraç (2026-09-17): "Excel üzerindeyken aşağı yukarı scroll
-            olmuyor ama tablo dışındaki boş yerde oluyor."
-            `SpreadsheetEditor`'ın kökü `h-full` ile kurulu; bu sarmalayıcıda
-            normal modda HİÇ yükseklik yoktu (yalnız tam ekranda `flex-1`).
-            Yükseklik belirsiz kalınca editör içerik kadar uzuyor, içindeki
-            `flex-1 overflow-auto` ızgara da kaydırılacak bir kap bulamıyordu:
-            ızgara scroll etmiyor, `overscroll-contain` de tekerleği yuttuğu
-            için sayfaya geçmiyordu — tablo üstünde hiçbir şey olmuyor, dışında
-            sayfa kayıyordu. */}
-        <div className={cn("min-h-0 w-full min-w-0", fullscreen ? "flex-1" : "h-full")}>
-          <SpreadsheetEditor
-            initialSnapshot={initialGrid}
-            readOnly={readOnly}
-            onReady={onEditorReady}
-            onDirty={scheduleSave}
-          />
-        </div>
+      <div className="min-h-0 min-w-0 flex-1">
+        <SpreadsheetEditor
+          initialSnapshot={initialGrid}
+          readOnly={readOnly}
+          onReady={onEditorReady}
+          onDirty={scheduleSave}
+        />
       </div>
 
       {dialog}
@@ -775,13 +608,14 @@ export function SheetDetailView({
           onSaved={() => { setMetaOpen(false); router.refresh(); }}
         />
       )}
-    </div>
+    </OfficeFrame>
   );
 }
 
 /**
- * Kaydetme durumu — tek satır, tek anlam.
- * Hata hâlinde SESSİZ KALMAZ: sebebi yazar ve elle tekrar denetir.
+ * Kaydetme durumu — yeşil başlık çubuğunda, tek satır.
+ * Hata hâlinde SESSİZ KALMAZ: sebebi yazar ve elle tekrar denetir. Uyarı beyaz
+ * kutudadır; yeşil zeminde kırmızı yazı okunmuyor.
  */
 function SaveStatus({
   readOnly, state, error, savedClock, onRetry, onOverwrite,
@@ -793,74 +627,36 @@ function SaveStatus({
   onRetry: () => void;
   onOverwrite: () => void;
 }) {
-  if (readOnly) {
-    return (
-      <span
-        className="inline-flex shrink-0 items-center gap-1.5 text-[12.5px] text-subtle"
-        title="Salt okunur"
-      >
-        <Info size={13} aria-hidden />
-        {/* Telefonda yalnız simge kalır (satırda yer yok); anlamı `title` ve
-            ekran okuyucu metni taşır. */}
-        <span className="sr-only sm:not-sr-only">Salt okunur</span>
-      </span>
-    );
-  }
+  if (readOnly) return <span className="max-sm:sr-only">Salt okunur</span>;
 
+  const pill = "inline-flex items-center gap-1 rounded-[6px] bg-white py-1 pl-2.5 pr-1 text-[12.5px] font-medium";
+  const btn = "tap-target inline-flex h-6 items-center gap-1 rounded-[4px] px-2 text-[12.5px] font-semibold transition-colors duration-150 pointer-coarse:h-9";
   if (state === "conflict") {
-    const btn = "tap-target inline-flex h-8 items-center rounded-control border px-2.5 text-[12.5px] font-medium transition-colors duration-150 pointer-coarse:h-10";
     return (
-      <span className="flex shrink-0 flex-wrap items-center justify-end gap-1.5" role="alert">
-        <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-warning">
-          <AlertCircle size={13} aria-hidden /> Başka bir yerde değişti
-        </span>
-        <button type="button" onClick={() => window.location.reload()} className={cn(btn, "border-line-strong text-ink hover:bg-surface-hover")}>
-          Yenile
-        </button>
-        <button type="button" onClick={onOverwrite} className={cn(btn, "border-warning/40 text-warning hover:bg-warning/10")}>
-          Benimkini kaydet
-        </button>
+      <span role="alert" className={`${pill} text-warning`}>
+        <AlertCircle size={14} className="shrink-0" aria-hidden />
+        <span className="max-md:hidden">Başka bir yerde değişti</span>
+        <button type="button" onClick={() => window.location.reload()} className={`${btn} text-ink hover:bg-surface-hover`}>Yenile</button>
+        <button type="button" onClick={onOverwrite} className={`${btn} text-warning hover:bg-warning-soft`}>Benimkini kaydet</button>
       </span>
     );
   }
-
   if (state === "error") {
     return (
-      <span className="flex shrink-0 items-center gap-1.5" role="alert">
-        <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-danger">
-          <CloudOff size={13} aria-hidden />
-          <span className="hidden sm:inline">{error ?? "Kaydedilemedi"}</span>
-          <span className="sm:hidden">Kaydedilemedi</span>
-        </span>
-        <button
-          type="button"
-          onClick={onRetry}
-          className="tap-target inline-flex h-8 items-center gap-1 rounded-control border border-danger/40 px-2 text-[12.5px] font-medium text-danger transition-colors duration-150 hover:bg-danger/10 pointer-coarse:h-10"
-        >
-          <RotateCw size={12} aria-hidden />
-          Tekrar dene
-        </button>
+      <span role="alert" className={`${pill} text-danger`} title={error ?? undefined}>
+        <CloudOff size={14} className="shrink-0" aria-hidden />
+        <span className="max-w-[340px] truncate max-md:hidden">{error ?? "Kaydedilemedi"}</span>
+        <button type="button" onClick={onRetry} className={`${btn} hover:bg-danger-soft`}><RotateCw size={12} aria-hidden /> Tekrar dene</button>
       </span>
     );
   }
 
-  const savedLabel = savedClock ? `${savedClock}'de kaydedildi` : "Kaydedildi";
   const label =
-    state === "saving" || state === "dirty" ? "Kaydediliyor…" : state === "saved" ? savedLabel : null;
-
+    state === "saving" || state === "dirty" ? "Kaydediliyor…" : state === "saved" ? (savedClock ? `${savedClock}'de kaydedildi` : "Kaydedildi") : null;
   return (
-    <span
-      aria-live="polite"
-      title={label ?? undefined}
-      className={cn(
-        "inline-flex shrink-0 items-center gap-1.5 text-[12.5px] font-medium",
-        state === "saved" ? "text-success" : "text-muted",
-      )}
-    >
-      {label && (state === "saved" ? <Check size={13} aria-hidden /> : <Loader2 size={13} className="animate-spin" aria-hidden />)}
-      {/* Dar ekranda metin gizlenir ama SESSİZ KALMAZ: ekran okuyucu ve
-          fare ipucu aynı cümleyi söyler. */}
-      {label && <span className="sr-only sm:not-sr-only">{label}</span>}
+    <span aria-live="polite" title={label ?? undefined} className="inline-flex items-center gap-1.5">
+      {label && (state === "saved" ? <Check size={14} aria-hidden /> : <Loader2 size={13} className="animate-spin" aria-hidden />)}
+      {label && <span className="max-sm:sr-only">{label}</span>}
     </span>
   );
 }

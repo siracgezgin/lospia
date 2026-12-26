@@ -142,7 +142,7 @@ export function ImagePicker({ open, onClose, onPick, onPickMany }: Props) {
             type="button"
             onClick={() => fileRef.current?.click()}
             disabled={!!upload}
-            className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-control bg-ink px-4 text-[13.5px] font-semibold text-white transition-all hover:opacity-90 disabled:opacity-60 pointer-coarse:h-11"
+            className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-control bg-brand px-4 text-[13.5px] font-semibold text-white transition-all hover:bg-brand-strong disabled:opacity-60 pointer-coarse:h-11"
           >
             {upload ? <Loader2 size={15} className="animate-spin" aria-hidden /> : <Upload size={15} aria-hidden />}
             {upload ? `Yükleniyor ${upload.done}/${upload.total}` : "Bilgisayardan yükle"}
@@ -159,7 +159,7 @@ export function ImagePicker({ open, onClose, onPick, onPickMany }: Props) {
         </div>
 
         {error && (
-          <p role="alert" className="rounded-control border border-danger/30 bg-danger/5 px-3 py-2 text-[13px] text-ink">
+          <p role="alert" className="rounded-control border border-danger/30 bg-danger-soft px-3 py-2 text-[13px] text-ink">
             {error}
           </p>
         )}

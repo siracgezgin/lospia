@@ -246,7 +246,7 @@ export function SheetFormModal({
               }}
             />
             {importInfo ? (
-              <div className="anim-fade-down flex items-center justify-between gap-2 rounded-control border border-success/30 bg-success/10 px-3 py-2 text-[12.5px] text-success">
+              <div className="anim-fade-down flex items-center justify-between gap-2 rounded-control border border-success/30 bg-success-soft px-3 py-2 text-[12.5px] text-success">
                 <span className="flex min-w-0 items-center gap-1.5">
                   <Check size={14} className="shrink-0" aria-hidden />
                   <span className="truncate">{importInfo.name}</span>
@@ -274,7 +274,7 @@ export function SheetFormModal({
         )}
 
         {error && !titleMissing && (
-          <div role="alert" className="anim-fade-down flex items-start gap-2 rounded-control border border-danger/30 bg-danger/10 px-3 py-2.5 text-[12.5px] leading-relaxed text-danger">
+          <div role="alert" className="anim-fade-down flex items-start gap-2 rounded-control border border-danger/30 bg-danger-soft px-3 py-2.5 text-[12.5px] leading-relaxed text-danger">
             <AlertCircle size={15} className="mt-0.5 shrink-0" aria-hidden />
             <span className="min-w-0 break-words">{error}</span>
           </div>
