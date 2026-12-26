@@ -98,6 +98,8 @@ export function AnnualPlanView({
   const [landed, setLanded] = useState<string | null>(null);
   const [notice, setNotice] = useState<PlanNotice | null>(null);
   const counter = useRef(0);
+  /** Sunucudan kimliği gelmeden tıklanan yeni kart; kayıt dönünce açılır. */
+  const wanted = useRef<string | null>(null);
   const closeNotice = useCallback(() => setNotice(null), []);
 
   const currentMonth = Number(today.slice(0, 4)) === year ? monthOf(today) : null;
@@ -125,6 +127,7 @@ export function AnnualPlanView({
   );
 
   function openEntry(e: PlanEntry) {
+    if (!e.item && !e.newsletter) { wanted.current = e.key; return; }
     setDraft(draftOf(e));
     setDialogOpen(true);
   }
@@ -167,7 +170,16 @@ export function AnnualPlanView({
         const res = kind === "newsletter"
           ? await saveYearPlanNewsletter(date, title, { createOnly: true })
           : await saveYearPlanItem(null, { plan_date: date, kind, title, special_day: "", prep_date: null, notes: "" });
-        resolve("error" in res ? res.error : null);
+        const open = wanted.current === key;
+        if (open) wanted.current = null;
+        if ("error" in res) return resolve(res.error);
+        if (open) {
+          const { id } = res;
+          openEntry(kind === "newsletter"
+            ? { key: id, kind, date, label: title, newsletter: { id, send_date: date, status: "taslak", theme: title, subject: "", notes: "", label: title } }
+            : { key: id, kind, date, label: title, item: { id, kind, plan_date: date, title, special_day: "", prep_date: null, notes: "", created_by: userId } });
+        }
+        resolve(null);
       });
     });
   }
@@ -200,12 +212,12 @@ export function AnnualPlanView({
     onDetail: (kind: PlanKind, date: string, title: string) => openNew(kind, monthOf(date), { date, title }),
   };
   const todayIn = (m: number) => (m === currentMonth ? Number(today.slice(8, 10)) : null);
-  /* Yeni eklenen kayıt sunucudan kimliğini alana dek açılamaz/taşınamaz. */
+  /* Yeni eklenen kayıt sunucudan kimliğini alana dek taşınamaz. */
   const chip = (e: PlanEntry, agenda = false) => (
     <PlanChip
       key={e.key} entry={e} agenda={agenda} landed={landed === e.key}
       draggable={canEdit && !!(e.item || e.newsletter)}
-      onOpen={() => { if (e.item || e.newsletter) openEntry(e); }}
+      onOpen={() => openEntry(e)}
     />
   );
   function cards(list: PlanEntry[] = [], here: boolean, agenda = false) {
