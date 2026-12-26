@@ -31,9 +31,12 @@ export interface PickerPerson {
   name: string;
   is_active?: boolean | null;
   role?: ManufacturerRole | null;
+  contact_name?: string | null;
+  phone?: string | null;
+  email?: string | null;
 }
 
-const ROLE_LABEL: Record<ManufacturerRole, string> = {
+export const ROLE_LABEL: Record<ManufacturerRole, string> = {
   uretici: "Üretici",
   kalipci: "Kalıpçı",
   nakisci: "Nakışçı",
@@ -77,34 +80,10 @@ export function ManufacturerPicker({
   onCreated: (_p: PickerPerson) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState<ManufacturerInput>(() => emptyDraft(role));
-  const [error, setError] = useState<string | null>(null);
-  const [busy, start] = useTransition();
 
   /* Rolü GİRİLMEMİŞ eski kayıtlar her listede görünür: 20240353 öncesinde
      açılmış ustalar bir gecede kaybolmuş gibi olmamalı. */
   const options = people.filter((p) => !p.role || p.role === role || p.role === "diger");
-
-  function openDialog() {
-    setDraft(emptyDraft(role));
-    setError(null);
-    setOpen(true);
-  }
-
-  function save() {
-    const clean = draft.name.trim();
-    if (!clean) { setError("İsim soyisim gerekli."); return; }
-    setError(null);
-    start(async () => {
-      const res = await createManufacturer({ ...draft, name: clean, role });
-      if ("error" in res) { setError(res.error); return; }
-      onCreated({ id: res.id, name: clean, role, is_active: true });
-      onSelect(res.id);
-      setOpen(false);
-    });
-  }
-
-  const set = (patch: Partial<ManufacturerInput>) => setDraft({ ...draft, ...patch });
 
   return (
     <span className="block">
@@ -126,7 +105,7 @@ export function ManufacturerPicker({
         {canAdd && (
           <IconButton
             size="sm"
-            onClick={openDialog}
+            onClick={() => setOpen(true)}
             aria-label={`${label} ekle`}
             title={`Listede yoksa buradan ekleyin — Fihrist'e ve CRM'e kaydedilir`}
             className="shrink-0 text-brand hover:bg-surface-muted hover:text-brand-strong"
@@ -136,9 +115,74 @@ export function ManufacturerPicker({
         )}
       </span>
 
+      <ManufacturerDialog
+        open={open}
+        role={role}
+        label={label}
+        onClose={() => setOpen(false)}
+        onCreated={(p) => { onCreated(p); onSelect(p.id); }}
+      />
+    </span>
+  );
+}
+
+/**
+ * Fihrist'e TAM KAYIT penceresi — Üretici/Kalıpçı/Nakışçı kutularının artısı
+ * ve Sourcing satırının artısı aynı pencereyi açar.
+ *
+ * Selen Hanım (26.12.2026): "firma eklenmiyor". Sourcing'de firma adı
+ * yazılıyordu ama kayda geçmiyordu; bir sonraki föyde listede yoktu. Artık
+ * oradan da bu pencere açılıyor ve yazılan ad hazır geliyor.
+ */
+export function ManufacturerDialog({
+  open,
+  role,
+  label,
+  initialName = "",
+  onClose,
+  onCreated,
+}: {
+  open: boolean;
+  role: ManufacturerRole;
+  label: string;
+  /** Satırda yazılmış ad — pencere bununla dolu açılır. */
+  initialName?: string;
+  onClose: () => void;
+  onCreated: (_p: PickerPerson) => void;
+}) {
+  const [draft, setDraft] = useState<ManufacturerInput>(() => ({ ...emptyDraft(role), name: initialName }));
+  const [error, setError] = useState<string | null>(null);
+  const [busy, start] = useTransition();
+  /* Pencere her açılışta temiz başlar. Effect yerine "önceki açılış" izi:
+     açık/kapalı değiştiği render'da taslak sıfırlanır. */
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) { setDraft({ ...emptyDraft(role), name: initialName }); setError(null); }
+  }
+
+  function save() {
+    const clean = draft.name.trim();
+    if (!clean) { setError("İsim soyisim gerekli."); return; }
+    setError(null);
+    start(async () => {
+      const chosenRole = draft.role ?? role;
+      const res = await createManufacturer({ ...draft, name: clean, role: chosenRole });
+      if ("error" in res) { setError(res.error); return; }
+      onCreated({
+        id: res.id, name: clean, role: chosenRole, is_active: true,
+        contact_name: draft.contact_name || null, phone: draft.phone || null, email: draft.email || null,
+      });
+      onClose();
+    });
+  }
+
+  const set = (patch: Partial<ManufacturerInput>) => setDraft({ ...draft, ...patch });
+
+  return (
       <Overlay
         open={open}
-        onClose={() => setOpen(false)}
+        onClose={onClose}
         title={`${label} ekle`}
         hint="Fihrist'e kaydedilir ve CRM › Outsource listesinde görünür. Yalnız isim zorunlu."
         /* Uzun form: boşluğa tıklayınca kapanıp yazılanların uçması
@@ -147,7 +191,7 @@ export function ManufacturerPicker({
         size="md"
         footer={
           <div className="flex items-center justify-end gap-2">
-            <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>Vazgeç</Button>
+            <Button variant="ghost" size="sm" onClick={onClose}>Vazgeç</Button>
             <Button size="sm" onClick={save} loading={busy} disabled={!draft.name.trim()}>
               Kaydet
             </Button>
@@ -216,6 +260,5 @@ export function ManufacturerPicker({
           Kartela fotoğrafları kayıt açıldıktan sonra Fihrist&apos;ten eklenir.
         </p>
       </Overlay>
-    </span>
   );
 }

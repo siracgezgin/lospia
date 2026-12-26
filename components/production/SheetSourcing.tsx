@@ -5,9 +5,10 @@ import { Check, ImagePlus, Loader2, Plus, Trash2, X } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { Button, IconButton } from "@/components/ui/Button";
 import { TextInput, SelectInput } from "@/components/ui/Field";
+import { ManufacturerDialog, ROLE_LABEL, type PickerPerson } from "./ManufacturerPicker";
 import { prepareImageUpload, SHEET_IMAGE_TYPES, SHEET_IMAGE_ACCEPT } from "@/lib/utils/compress-image";
 import { uploadProductionSheetImage } from "@/lib/actions/production";
-import type { SourcingEntry, SourcingKind, Supplier } from "@/types";
+import type { ManufacturerRole, SourcingEntry, SourcingKind, Supplier } from "@/types";
 
 /**
  * SOURCING — föyün "nereden geliyor" defteri.
@@ -47,6 +48,26 @@ const KIND_ORDER: SourcingKind[] = [
   "el_isciligi", "dugme", "aksesuar", "fermuar", "etiket", "diger",
 ];
 
+/** Kalemin fihristteki iş kolu: listede önce bunlar çıkar, "+" ile açılan
+ *  yeni kayıt bu rolle doğar (pencerede değiştirilebilir). */
+const KIND_ROLE: Record<SourcingKind, ManufacturerRole> = {
+  kumas_numune: "kumasci",
+  kumas_uretim: "kumasci",
+  astar: "kumasci",
+  dikim: "uretici",
+  nakis: "nakisci",
+  el_isciligi: "diger",
+  dugme: "aksesuarci",
+  aksesuar: "aksesuarci",
+  fermuar: "aksesuarci",
+  etiket: "aksesuarci",
+  diger: "diger",
+};
+
+type Pickable = Pick<Supplier, "id" | "name"> & Partial<Pick<Supplier, "contact_name" | "phone" | "email">>;
+
+const contactOf = (p: Pickable) => [p.contact_name, p.phone, p.email].filter(Boolean).join(" · ");
+
 function newId(): string {
   return `src_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
 }
@@ -54,20 +75,27 @@ function newId(): string {
 export function SheetSourcing({
   sheetId,
   rows,
+  people,
   suppliers,
   canEdit,
   onChange,
+  onPersonCreated,
 }: {
   sheetId: string;
   rows: SourcingEntry[];
-  /* Liste iki kaynaktan geliyor: fihrist (kumaşçı · aksesuarcı · nakışçı,
-     20240355) ve eski `workspace_suppliers` kayıtları. Ortak alanlar kadarı
-     isteniyor; iletişim bilgisi seçilince "İletişim" kutusunu doldurur. */
-  suppliers: (Pick<Supplier, "id" | "name">
-    & Partial<Pick<Supplier, "contact_name" | "phone" | "email">>)[];
+  /** Fihrist (workspace_manufacturers) — HER rol. Önceden yalnız kumaşçı ·
+   *  aksesuarcı · nakışçı geliyordu; başka rolle açılmış firma listede hiç
+   *  görünmüyordu. Şimdi kalemin rolü üstte, geri kalanı altta. */
+  people: PickerPerson[];
+  /** Eski `workspace_suppliers` kayıtları — bağlı satırlar kopmasın diye. */
+  suppliers: Pickable[];
   canEdit: boolean;
   onChange: (_next: SourcingEntry[]) => void;
+  /** "+" ile fihriste açılan kayıt — föyün listesine eklensin. */
+  onPersonCreated: (_p: PickerPerson) => void;
 }) {
+  /** Yeni firma penceresi hangi satır için açık. */
+  const [adding, setAdding] = useState<SourcingEntry | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const fileFor = useRef<string | null>(null);
@@ -169,31 +197,42 @@ export function SheetSourcing({
                       </IconButton>
 
                       <span className="flex min-w-0 flex-1 flex-wrap gap-2">
-                        {/* Kayıtlı firma varsa listeden, yoksa elle yazılır. */}
-                        {suppliers.length > 0 && (
-                          <SelectInput
-                            value={r.supplier_id ?? ""}
-                            disabled={!canEdit}
-                            aria-label="Kayıtlı firma"
-                            className="min-w-[150px] flex-1 basis-[150px]"
-                            onChange={(e) => {
-                              const id = e.target.value || null;
-                              const sup = suppliers.find((x) => x.id === id);
-                              patch(r.id, {
-                                supplier_id: id,
-                                supplier_name: sup?.name ?? r.supplier_name,
-                                contact: sup
-                                  ? [sup.contact_name, sup.phone, sup.email].filter(Boolean).join(" · ")
-                                  : r.contact,
-                              });
-                            }}
-                          >
-                            <option value="">Kayıtlı firma seç…</option>
-                            {suppliers.map((sup) => (
-                              <option key={sup.id} value={sup.id}>{sup.name}</option>
-                            ))}
-                          </SelectInput>
-                        )}
+                        {/* Kayıtlı firma listeden seçilir; listede yoksa "+"
+                            fihriste açar (yazılan ad hazır gelir). */}
+                        <span className="flex min-w-[170px] flex-1 basis-[170px] items-center gap-1">
+                          {(people.length > 0 || suppliers.length > 0) && (
+                            <SelectInput
+                              value={r.supplier_id ?? ""}
+                              disabled={!canEdit}
+                              aria-label="Kayıtlı firma"
+                              className="min-w-0 flex-1"
+                              onChange={(e) => {
+                                const id = e.target.value || null;
+                                const sup: Pickable | undefined =
+                                  people.find((x) => x.id === id) ?? suppliers.find((x) => x.id === id);
+                                patch(r.id, {
+                                  supplier_id: id,
+                                  supplier_name: sup?.name ?? r.supplier_name,
+                                  contact: sup ? contactOf(sup) || r.contact : r.contact,
+                                });
+                              }}
+                            >
+                              <option value="">Kayıtlı firma seç…</option>
+                              <FirmOptions kind={r.kind} people={people} suppliers={suppliers} />
+                            </SelectInput>
+                          )}
+                          {canEdit && (
+                            <IconButton
+                              size="sm"
+                              onClick={() => setAdding(r)}
+                              aria-label="Listeye yeni firma ekle"
+                              title="Listede yoksa ekleyin — Fihrist'e kaydedilir, sonraki föylerde de çıkar"
+                              className="shrink-0 text-brand hover:bg-surface-muted hover:text-brand-strong"
+                            >
+                              <Plus size={15} aria-hidden />
+                            </IconButton>
+                          )}
+                        </span>
                         <TextInput
                           value={r.supplier_name}
                           disabled={!canEdit}
@@ -264,6 +303,46 @@ export function SheetSourcing({
           </section>
         );
       })}
+
+      <ManufacturerDialog
+        open={adding !== null}
+        role={adding ? KIND_ROLE[adding.kind] : "diger"}
+        label={adding ? `${KIND_LABEL[adding.kind]} firması` : "Firma"}
+        /* Satırda yazılmış ama listeye bağlanmamış ad hazır gelir: "Simge
+           İpek" yazan kişi aynı adı ikinci kez yazmasın. */
+        initialName={adding && !adding.supplier_id ? adding.supplier_name : ""}
+        onClose={() => setAdding(null)}
+        onCreated={(p) => {
+          onPersonCreated(p);
+          if (adding) patch(adding.id, { supplier_id: p.id, supplier_name: p.name, contact: contactOf(p) || adding.contact });
+        }}
+      />
     </div>
+  );
+}
+
+/** Kalemin rolündekiler üstte; öteki fihrist kayıtları ve eski tedarikçiler
+ *  altta. Hiçbir kayıt gizlenmez — "ekledim ama çıkmıyor" olmasın. */
+function FirmOptions({ kind, people, suppliers }: { kind: SourcingKind; people: PickerPerson[]; suppliers: Pickable[] }) {
+  const role = KIND_ROLE[kind];
+  const active = people.filter((p) => p.is_active !== false);
+  const mine = active.filter((p) => p.role === role);
+  const known = new Set(active.map((p) => p.id));
+  const rest: Pickable[] = [
+    ...active.filter((p) => p.role !== role),
+    ...suppliers.filter((x) => !known.has(x.id)),
+  ].sort((a, b) => a.name.localeCompare(b.name, "tr"));
+  if (!mine.length) return <>{rest.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</>;
+  return (
+    <>
+      <optgroup label={ROLE_LABEL[role]}>
+        {mine.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+      </optgroup>
+      {rest.length > 0 && (
+        <optgroup label="Diğer kayıtlar">
+          {rest.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+        </optgroup>
+      )}
+    </>
   );
 }

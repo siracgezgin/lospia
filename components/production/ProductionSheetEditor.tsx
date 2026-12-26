@@ -490,7 +490,10 @@ export function ProductionSheetEditor({ sheet, initialCategory = null, initialSu
     });
   };
 
-  const addPerson = (p: { id: string; name: string; role?: ManufacturerRole | null }) =>
+  const addPerson = (p: {
+    id: string; name: string; role?: ManufacturerRole | null;
+    contact_name?: string | null; phone?: string | null; email?: string | null;
+  }) =>
     setAddedPeople((xs) =>
       xs.some((x) => x.id === p.id) ? xs : [...xs, { ...p, is_active: true } as SheetManufacturer],
     );
@@ -2514,21 +2517,11 @@ export function ProductionSheetEditor({ sheet, initialCategory = null, initialSu
           <SheetSourcing
             sheetId={sheetId}
             rows={form.sourcing ?? []}
-            suppliers={[
-              ...people
-                .filter((m) => m.is_active !== false)
-                .filter((m) => m.role === "kumasci" || m.role === "aksesuarci" || m.role === "nakisci")
-                .map((m) => ({
-                  id: m.id,
-                  name: m.name,
-                  contact_name: m.contact_name ?? null,
-                  phone: m.phone ?? null,
-                  email: m.email ?? null,
-                })),
-              ...suppliers,
-            ]}
+            people={people}
+            suppliers={suppliers}
             canEdit={canEditSheet}
             onChange={(next) => set("sourcing", next)}
+            onPersonCreated={addPerson}
           />
         </Section>
       </>)}
