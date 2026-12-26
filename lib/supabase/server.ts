@@ -58,7 +58,8 @@ export const getMembership = cache(async function getMembership(userId: string) 
   const { data } = await supabase
     .from("workspace_members")
     // job_title: kabuk rol yerine ÜNVANI yazar (bkz. lib/utils/roles.ts).
-    .select("workspace_id, role, notification_email, job_title, workspaces(id, name)")
+    // color_key: üst çubuktaki rozet, kişinin panodaki rengiyle aynı olsun.
+    .select("workspace_id, role, notification_email, job_title, color_key, workspaces(id, name)")
     .eq("user_id", userId)
     .limit(1)
     .maybeSingle();
@@ -66,6 +67,7 @@ export const getMembership = cache(async function getMembership(userId: string) 
   const row = data as unknown as {
     workspace_id: string; role: string; notification_email: string | null;
     job_title?: string | null;
+    color_key?: string | null;
     workspaces: { id: string; name: string } | { id: string; name: string }[] | null;
   };
   const ws = Array.isArray(row.workspaces) ? row.workspaces[0] ?? null : row.workspaces;
@@ -74,6 +76,7 @@ export const getMembership = cache(async function getMembership(userId: string) 
     role: row.role,
     notification_email: row.notification_email,
     job_title: row.job_title ?? null,
+    color_key: row.color_key ?? null,
     workspace: ws,
   };
 });

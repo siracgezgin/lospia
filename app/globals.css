@@ -78,6 +78,19 @@
   --overdue:       #93002b;   /* "Gecikti" çipinin metin tonu */
   --urgent:        #e01e37;   /* Acil — tek doygun kırmızı */
 
+  /* DURUM ZEMİNLERİ — MAT (26.12.2026). Uyarı kutuları ve pano notları
+     `bg-warning/10` gibi yarı saydam dolgularla boyanıyordu; dolgu gri-mavi
+     kanvasın üstüne düşünce renk kanvasla karışıp çamurlaşıyordu (Ana
+     Sayfa'daki yedek uyarısı kahverengi-gri görünüyordu). Hepsi L*96'da, aynı
+     merdivenden; kendi metin rengi üstünde ≥4.5. Yeni uyarı kutusu bunları
+     kullanır; yarı saydam dolgu yazma. */
+  --danger-soft:   #fff0f0;
+  --warning-soft:  #fff1e9;
+  --hold-soft:     #fef1e6;
+  --approval-soft: #faf1fe;
+  --success-soft:  #eaf7ec;
+  --info-soft:     #f0f3ff;
+
   --radius:        0.75rem;   /* 12px — default card radius (26.12.2026: 10 → 12) */
 
   /* Motion — no Tailwind namespace for durations in v4; consume via
@@ -123,6 +136,12 @@
   --color-info:          var(--info);
   --color-overdue:       var(--overdue);
   --color-urgent:        var(--urgent);
+  --color-danger-soft:   var(--danger-soft);
+  --color-warning-soft:  var(--warning-soft);
+  --color-hold-soft:     var(--hold-soft);
+  --color-approval-soft: var(--approval-soft);
+  --color-success-soft:  var(--success-soft);
+  --color-info-soft:     var(--info-soft);
 
   --font-sans: var(--font-sans-face), ui-sans-serif, -apple-system,
     BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial,
@@ -152,6 +171,9 @@
   /* Düğme ve küçük kontroller kartın derin gölgesini almaz — yalnız ince
      bir taban çizgisi. */
   --shadow-control: 0 1px 2px rgba(16, 23, 28, 0.07);
+  /* Simge kutusu (components/icons/IconTile): üst kenarda ince bir ışık,
+     altta küçük bir taban. Renkli hâle/parıltı YOK. */
+  --shadow-icon: inset 0 1px 0 rgba(255, 255, 255, 0.26), 0 1px 2px rgba(16, 23, 28, 0.2);
   --shadow-pop: 0 6px 20px rgba(16, 23, 28, 0.11), 0 1px 4px rgba(16, 23, 28, 0.06);
   --shadow-drawer: 0 16px 48px rgba(16, 23, 28, 0.17), 0 3px 10px rgba(16, 23, 28, 0.08);
 
@@ -428,6 +450,13 @@ body {
 :where(a, button, input, select, textarea, [tabindex], summary):focus-visible {
   outline: 2px solid var(--brand-ring);
   outline-offset: 2px;
+}
+/* YAZI ALANLARINDA TEK ÇERÇEVE. Alan kendi odak halesini zaten çiziyor
+   (Field: kenarlık + %40 hale); üstüne 2 px aralıklı ikinci bir çerçeve
+   binince her form alanı çift, kalın halkayla görünüyordu. Çizgi kenarlığın
+   ÜSTÜNE oturur: kontrast aynı kalır, halka tek görünür. */
+:where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]), select, textarea):focus-visible {
+  outline-offset: -1px;
 }
 
 ::selection {

@@ -157,6 +157,114 @@ function mix(hex: string, t: number): string {
 }
 
 /* ──────────────────────────────────────────────────────────────────────────
+   YUMUŞAK TONLAR — beyaza karıştırılmaz, MERDİVENDEN alınır (26.12.2026).
+
+   Kart zemini `mix(hex, 0.9)` idi: rengin %10'u + beyazın %90'ı. Koyu bir
+   renkte bu karışım kromayı da onda bire indiriyor, geriye pastel değil GRİ
+   kalıyordu — CRM'in "Basın", "VIP", "Üretim" kutuları ve panonun kartları
+   bulanık duruyordu (Sıraç: "tasarım halen amatörce duruyor").
+
+   Artık rengin yalnız HUE'su alınır; açıklık ve kroma sabittir (bkz. `tone`).
+   Koyu lacivert
+   de açık turuncu da aynı temizlikte bir pastele iner. Nötr renk nötr kalır:
+   kroma kaynağınkinden türer, uydurulmaz.
+   ────────────────────────────────────────────────────────────────────────── */
+function lchOf(hex: string): [number, number, number] {
+  const [r, g, b] = rgbOf(hex).map((v) => {
+    const s = v / 255;
+    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  }) as [number, number, number];
+  const f = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+  const x = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047);
+  const y = f(0.2126 * r + 0.7152 * g + 0.0722 * b);
+  const z = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883);
+  const a = 500 * (x - y);
+  const bb = 200 * (y - z);
+  return [116 * y - 16, Math.hypot(a, bb), Math.atan2(bb, a)];
+}
+
+/** LCh → doğrusal sRGB. 0–1 dışına çıkan değer "ekran bu rengi gösteremez" demektir. */
+function linearOfLch(L: number, C: number, h: number): [number, number, number] {
+  const fy = (L + 16) / 116;
+  const fx = fy + (C * Math.cos(h)) / 500;
+  const fz = fy - (C * Math.sin(h)) / 200;
+  const g = (t: number) => (t > 6 / 29 ? t ** 3 : 3 * (6 / 29) ** 2 * (t - 4 / 29));
+  const [x, y, z] = [0.95047 * g(fx), g(fy), 1.08883 * g(fz)];
+  return [
+    3.2406 * x - 1.5372 * y - 0.4986 * z,
+    -0.9689 * x + 1.8758 * y + 0.0415 * z,
+    0.0557 * x - 0.204 * y + 1.057 * z,
+  ];
+}
+
+/** Doğrusal sRGB → `rgb(…)`; ekranın gösteremediği değer kırpılır. */
+function rgbCss(linear: [number, number, number]): string {
+  const [r, g, b] = linear.map((v) => {
+    const s = v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055;
+    return Math.max(0, Math.min(255, Math.round(s * 255)));
+  });
+  return `rgb(${r}, ${g}, ${b})`;
+}
+
+function rgbOfLch(L: number, C: number, h: number): string {
+  return rgbCss(linearOfLch(L, C, h));
+}
+
+/** Rengin hue'su, verilen açıklıkta ve EN FAZLA verilen kromada. Kendisi soluk
+ *  olan renk (kurşuni) pastelde de orantılı soluk kalır; yoksa "Diğer
+ *  dosyalar" ile "Word" aynı maviye dönüyordu.
+ *
+ *  OKLCH'de, CIELAB'da DEĞİL (26.12.2026): CIELAB'ın mavisi açıldıkça mora
+ *  kayıyor — "Word", "Basın" ve "Newsletter Plan" kutuları mavi simgenin
+ *  altında leylak duruyordu. OKLCH aynı hue'yu açıkta da mavi tutar. */
+function tone(hex: string, L: number, C: number): string {
+  const [r, g, b] = rgbOf(hex).map((v) => {
+    const s = v / 255;
+    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  }) as [number, number, number];
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  const a = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
+  const bb = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+  const c = Math.min(C, (Math.hypot(a, bb) * C) / 0.09);
+  const h = Math.atan2(bb, a);
+  const [da, db] = [c * Math.cos(h), c * Math.sin(h)];
+  const [x, y, z] = [
+    (L + 0.3963377774 * da + 0.2158037573 * db) ** 3,
+    (L - 0.1055613458 * da - 0.0638541728 * db) ** 3,
+    (L - 0.0894841775 * da - 1.291485548 * db) ** 3,
+  ];
+  return rgbCss([
+    4.0767416621 * x - 3.3077115913 * y + 0.2309699292 * z,
+    -1.2684380046 * x + 2.6097574011 * y - 0.3413193965 * z,
+    -0.0041960863 * x - 0.7034186147 * y + 1.707614701 * z,
+  ]);
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   SİMGE KUTUSU — dolu renk, üstten alta sekiz L* koyulaşır (26.12.2026).
+
+   Kutunun üstünde her zaman BEYAZ simge durur; o yüzden açıklık kaynağın
+   kendisinden değil buradan gelir (taban L*40–47). Tek istisna sıcak bant:
+   altın L*47'ye inince kahverengiye dönüyor, simge "çamur" duruyordu — hue'su
+   80°'ye yaklaşan renk 14 L*'a kadar daha açık bırakılır. Kroma, ekranın
+   gösterebildiği sınıra çekilir; kırpılsaydı parlak mavi mora kayardı.
+   ────────────────────────────────────────────────────────────────────────── */
+export function badgeGradient(hex: string): { from: string; to: string } {
+  const [L, C, h] = lchOf(hex);
+  const deg = ((h * 180) / Math.PI + 360) % 360;
+  const base = 47 + 14 * Math.exp(-(((deg - 80) / 24) ** 2));
+  const to = Math.min(Math.max(L, 40), base);
+  const at = (l: number, chroma: number) => {
+    let c = chroma;
+    while (c > 0 && linearOfLch(l, c, h).some((v) => v < -0.0005 || v > 1.0005)) c -= 1;
+    return rgbOfLch(l, Math.max(c, 0), h);
+  };
+  return { from: at(to + 8, C * 1.04), to: at(to, C) };
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
    DOLU ZEMİN ÜSTÜNDEKİ METİN — beyaz mı mürekkep mi, ÖLÇÜLEREK seçilir.
 
    Kimlik rozeti (PersonAvatar) kişinin hex'ini zemin yapıp baş harfleri BEYAZ
@@ -201,8 +309,8 @@ export function inkOnSolid(hex: string): string {
 }
 
 /**
- * Bir kişinin rengi görsel katmanlara açılır. Oranlar hazır paletin ton
- * ilişkisini taklit eder: zemin çok açık, kenarlık orta, metin koyu.
+ * Bir kişinin rengi görsel katmanlara açılır: zemin çok açık, kenarlık orta,
+ * metin koyu. Zemin ve kenarlık merdivenden gelir (bkz. `tone`).
  */
 export type PersonStyles = {
   hex: string;
@@ -219,11 +327,14 @@ export type PersonStyles = {
 };
 
 export function personStyles(hex: string): PersonStyles {
+  /* NÖTR renk (kroma < 8: "Customers", "Diğer") beyaz karta oturur — açık gri
+     bir kutu gri kanvasın içinde kayboluyordu. */
+  const neutral = lchOf(hex)[1] < 8;
   return {
     hex,
     solid: { backgroundColor: hex, color: inkOnSolid(hex) },
-    soft: { backgroundColor: mix(hex, 0.9) },
-    border: { borderColor: mix(hex, 0.62) },
+    soft: { backgroundColor: neutral ? "#fff" : tone(hex, 0.966, 0.02) },
+    border: { borderColor: tone(hex, 0.895, 0.042) },
     accent: { borderLeftColor: hex },
     text: { color: mix(hex, -0.35) },
   };

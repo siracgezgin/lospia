@@ -25,10 +25,10 @@ export const NOTE_TYPE_LABELS: Record<TaskNoteType, string> = {
 // gerekli=hold (bekleyen iş), devir=marka, onay=approval. Ham Tailwind paleti
 // (blue-50, amber-700…) uygulamanın renk sisteminin dışında kalıyordu.
 export const NOTE_TYPE_BADGE: Record<TaskNoteType, string> = {
-  info: "bg-info/10 text-info",
-  action_required: "bg-hold/10 text-hold",
+  info: "bg-info-soft text-info",
+  action_required: "bg-hold-soft text-hold",
   handoff: "bg-brand-soft text-brand-strong",
-  approval_waiting: "bg-approval/10 text-approval",
+  approval_waiting: "bg-approval-soft text-approval",
 };
 
 export function isNoteType(v: unknown): v is TaskNoteType {

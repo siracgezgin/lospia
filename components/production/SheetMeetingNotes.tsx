@@ -82,7 +82,7 @@ export function SheetMeetingNotes({
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <label className="flex items-center gap-2">
-          <span className="text-[11.5px] font-semibold uppercase tracking-[0.05em] text-muted">Karar</span>
+          <span className="text-[12.5px] font-semibold text-muted">Karar</span>
           <SelectInput
             aria-label="Karar / durum"
             value={decision}
@@ -101,7 +101,7 @@ export function SheetMeetingNotes({
       </div>
 
       {error && (
-        <p role="alert" className="rounded-control border border-danger/30 bg-danger/10 px-3 py-2 text-[13.5px] font-medium text-danger">
+        <p role="alert" className="rounded-control border border-danger/30 bg-danger-soft px-3 py-2 text-[13.5px] font-medium text-danger">
           {error}
         </p>
       )}
@@ -248,7 +248,7 @@ function SendNotes({ sheetId, members, busy }: { sheetId: string; members: Membe
       )}
 
       {error && (
-        <p role="alert" className="mt-2 rounded-control border border-danger/30 bg-danger/10 px-3 py-2 text-[13px] font-medium text-danger">{error}</p>
+        <p role="alert" className="mt-2 rounded-control border border-danger/30 bg-danger-soft px-3 py-2 text-[13px] font-medium text-danger">{error}</p>
       )}
       {result && !error && (
         <p role="status" className="mt-2 break-words text-[13px] font-medium text-ink">{result}</p>

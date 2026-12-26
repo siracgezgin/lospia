@@ -1,4 +1,4 @@
-import type { LucideIcon } from "lucide-react";
+import type { AppIcon } from "@/components/icons/glyphs";
 import { cn } from "@/lib/utils/cn";
 
 /**
@@ -15,7 +15,7 @@ export function EmptyState({
   className,
   compact = false,
 }: {
-  icon?: LucideIcon;
+  icon?: AppIcon;
   title: string;
   description?: string;
   action?: React.ReactNode;
@@ -32,8 +32,8 @@ export function EmptyState({
       )}
     >
       {Icon && (
-        <div className="mb-3 grid h-10 w-10 place-items-center rounded-full bg-surface-sunken text-muted">
-          <Icon size={18} strokeWidth={1.75} aria-hidden />
+        <div className="mb-3 grid size-12 place-items-center rounded-[15px] bg-brand-soft text-brand">
+          <Icon size={22} strokeWidth={1.9} aria-hidden />
         </div>
       )}
       <p className="text-[14px] font-semibold tracking-tight text-ink">{title}</p>

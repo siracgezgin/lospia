@@ -346,7 +346,7 @@ export function NewsletterWeekEditor({
             <button
               type="button"
               onClick={() => save({ status: "onayda" })}
-              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-ink px-4 text-[13px] font-semibold text-white transition-all hover:opacity-90 pointer-coarse:h-11"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-brand px-4 text-[13px] font-semibold text-white transition-all hover:bg-brand-strong pointer-coarse:h-11"
             >
               <Check size={14} aria-hidden /> Bitti
             </button>
@@ -362,7 +362,7 @@ export function NewsletterWeekEditor({
       </div>
 
       {linkCheck && missingLink.length > 0 && (
-        <p role="alert" className="mb-4 flex items-center gap-2 rounded-control border border-warning/30 bg-warning/10 px-3 py-2 text-[13.5px] font-medium text-warning">
+        <p role="alert" className="mb-4 flex items-center gap-2 rounded-control border border-warning/30 bg-warning-soft px-3 py-2 text-[13.5px] font-medium text-warning">
           <AlertTriangle size={15} aria-hidden />
           Bağlantı eksik: {missingLink.map((m) => `${m.no}. blok`).join(", ")}
         </p>
@@ -456,7 +456,7 @@ export function NewsletterWeekEditor({
 
         {/* ── POSTA — yazdıkça güncellenir ───────────────────────────── */}
         <div className="min-w-0 xl:sticky xl:top-4">
-          <h3 className="mb-2 text-[12px] font-semibold uppercase tracking-[0.05em] text-muted">Önizleme</h3>
+          <h3 className="mb-2 text-[12.5px] font-semibold text-muted">Önizleme</h3>
           <div className="overflow-y-auto rounded-card bg-[#f1f1f1] p-3 xl:max-h-[calc(100dvh-7rem)]">
             {/* 600 px'lik posta sütuna sığsın diye küçültülür; telefonda
                 kendi genişliğinde akar. */}
@@ -513,7 +513,7 @@ function SaveBadge({
       role="status"
       className={cn(
         "inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-[12.5px] font-medium tabular-nums",
-        busy ? "bg-surface-sunken text-muted" : "bg-success/12 text-success",
+        busy ? "bg-surface-sunken text-muted" : "bg-success-soft text-success",
       )}
     >
       {busy ? <Loader2 size={13} className="animate-spin" aria-hidden /> : <Check size={13} aria-hidden />}

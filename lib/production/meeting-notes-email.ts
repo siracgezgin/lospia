@@ -84,7 +84,7 @@ export function meetingNotesEmail(params: MeetingNotesEmailParams): EmailMessage
   // ── HTML ─────────────────────────────────────────────────────────────────
   const FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
   const block = (heading: string, inner: string) =>
-    `<h2 style="margin: 22px 0 8px; font-family: ${FONT}; font-size: 12px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #5b6872;">${escapeHtml(heading)}</h2>${inner}`;
+    `<h2 style="margin: 22px 0 8px; font-family: ${FONT}; font-size: 12px; font-weight: 700; letter-spacing: 1px; text-transform: ; color: #5b6872;">${escapeHtml(heading)}</h2>${inner}`;
   const pre = (body: string) =>
     `<p style="margin: 0 0 12px; font-family: ${FONT}; font-size: 15px; line-height: 1.6; color: #10171c; white-space: pre-line;">${escapeHtml(body)}</p>`;
   const noteRows = notes

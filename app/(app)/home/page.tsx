@@ -1,7 +1,10 @@
 import Link from "next/link";
 
 import { redirectToSignIn } from "@/lib/auth/session-redirect";
-import { ArrowRight, CheckCircle2, ShieldAlert, XCircle } from "lucide-react";
+import { ArrowRight, CheckCircle2, XCircle } from "lucide-react";
+import { AlertGlyph, CalendarGlyph, CheckGlyph, ClockGlyph, CloudGlyph, ListGlyph, SunGlyph, type AppIcon } from "@/components/icons/glyphs";
+import { IconTile } from "@/components/icons/IconTile";
+import { HUE } from "@/lib/design/hues";
 import { startOfWeek, addDays, format } from "date-fns";
 import { requireModuleMember } from "@/lib/modules/context";
 import { getProfile } from "@/lib/supabase/server";
@@ -331,7 +334,7 @@ export default async function HomePage() {
            gidiyordu; kullanıcı listede aradığı satırı tekrar süzmek zorunda
            kalıyordu. `person=` süzgeci de eklenir: mercek herkesin işini
            gösterir, kutu ise KİŞİNİN işini gösteriyordu. */
-        <Panel title="Gecikmiş" tone="danger" href={`/list?view=overdue&person=${user.id}`}>
+        <Panel title="Gecikmiş" icon={AlertGlyph} hex={HUE.red} tone="danger" href={`/list?view=overdue&person=${user.id}`}>
           <ul className="divide-y divide-hairline">
             {late.slice(0, CAP).map((t) => <TaskRow key={t.id} task={t} overdue />)}
           </ul>
@@ -344,7 +347,7 @@ export default async function HomePage() {
     panels.push({
       key: "week",
       node: (
-        <Panel title="Bu hafta" href={`/list?view=this-week&person=${user.id}`}>
+        <Panel title="Bu hafta" icon={ListGlyph} hex={HUE.teal} href={`/list?view=this-week&person=${user.id}`}>
           <ul className="divide-y divide-hairline">
             {week.slice(0, CAP).map((t) => <TaskRow key={t.id} task={t} />)}
           </ul>
@@ -357,7 +360,7 @@ export default async function HomePage() {
     panels.push({
       key: "meetings",
       node: (
-        <Panel title="Haftanın kalanı" href={`/planning?week=${todayIso}`}>
+        <Panel title="Haftanın kalanı" icon={CalendarGlyph} hex={HUE.red} href={`/planning?week=${todayIso}`}>
           <ul className="space-y-2 pt-1">
             {laterMeetings.slice(0, 8).map((m) => (
               <MeetingRow
@@ -377,7 +380,7 @@ export default async function HomePage() {
     panels.push({
       key: "rest",
       node: (
-        <Panel title="Sonrası" href={`/list?person=${user.id}`}>
+        <Panel title="Sonrası" icon={ClockGlyph} hex={HUE.slate} href={`/list?person=${user.id}`}>
           <ul className="divide-y divide-hairline">
             {rest.slice(0, CAP).map((t) => <TaskRow key={t.id} task={t} />)}
           </ul>
@@ -413,18 +416,18 @@ export default async function HomePage() {
       {backupDue && (
         <Link
           href="/settings"
-          className="anim-fade mb-4 flex items-center justify-between gap-3 rounded-card border border-warning/30 bg-warning/5 px-4 py-2.5 transition-colors duration-150 hover:bg-warning/10"
+          className="group anim-fade mb-4 flex items-center justify-between gap-3 rounded-card border border-hairline bg-surface px-4 py-3 shadow-card transition-shadow duration-150 hover:shadow-card-hover"
         >
-          <span className="flex min-w-0 items-start gap-2.5 text-[13.5px] text-ink sm:items-center">
-            <ShieldAlert size={16} className="mt-0.5 shrink-0 text-warning sm:mt-0" aria-hidden />
+          <span className="flex min-w-0 items-center gap-3 text-[13.5px] font-medium text-ink">
+            <IconTile icon={CloudGlyph} hex={HUE.orange} size="lg" />
             <span className="min-w-0">
               {backupAgeDays === null
                 ? "Sistemin yedeği hiç alınmadı."
                 : `Son yedek ${backupAgeDays} gün önce alındı.`}{" "}
-              <span className="text-muted">Ayarlar &rsaquo; Yedekleme&apos;den haftalık yedeği indirin.</span>
+              <span className="font-normal text-muted">Ayarlar &rsaquo; Yedekleme&apos;den haftalık yedeği indirin.</span>
             </span>
           </span>
-          <ArrowRight size={15} className="shrink-0 self-center text-warning" aria-hidden />
+          <ArrowRight size={16} className="shrink-0 self-center text-subtle transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden />
         </Link>
       )}
 
@@ -433,7 +436,7 @@ export default async function HomePage() {
       {tasksError && (
         <div
           role="alert"
-          className="mb-4 rounded-card border border-danger/30 bg-danger/5 px-4 py-3 text-[13.5px] text-ink"
+          className="mb-4 rounded-card border border-danger/30 bg-danger-soft px-4 py-3 text-[13.5px] text-ink"
         >
           {tasksError}
         </div>
@@ -467,14 +470,19 @@ export default async function HomePage() {
           {/* ── 1. BUGÜN — sayfanın en değerli yeri ────────────────────── */}
           <section className="overflow-hidden rounded-card border border-hairline bg-surface shadow-card">
             <div className="flex items-center justify-between gap-2 border-b border-hairline px-5 py-3">
-              <h2 className="text-[12px] font-semibold uppercase tracking-[0.08em] text-brand-strong">Bugün</h2>
+              <h2 className="flex items-center gap-2.5 text-[16px] font-semibold tracking-tight text-ink">
+                <IconTile icon={SunGlyph} hex={HUE.gold} size="sm" />
+                Bugün
+              </h2>
               <span className="text-[12px] text-subtle">{weekdayTr(todayIso)}</span>
             </div>
             <div className="grid grid-cols-1 divide-y divide-hairline md:grid-cols-2 md:divide-x md:divide-y-0">
               {/* Toplantılar */}
               <div className="min-w-0 p-5">
                 <div className="mb-2.5 flex items-center justify-between gap-2">
-                  <h3 className="text-[13px] font-semibold tracking-tight text-ink">Toplantılar</h3>
+                  <h3 className="flex items-center gap-2 text-[14px] font-semibold tracking-tight text-ink">
+                    <CalendarGlyph size={18} className="text-[#d82717]" /> Toplantılar
+                  </h3>
                   {/* Takvimin BUGÜNÜNE açılır (gün kartı), genel takvime değil.
                       Sıraç (2026-08-30): "Ana sayfaya da burayla ilişkili bir
                       şeyler ekleyelim ki giren kişi anlasın." Ana Sayfa
@@ -500,7 +508,9 @@ export default async function HomePage() {
               {/* Bugün teslim */}
               <div className="min-w-0 p-5">
                 <div className="mb-2.5 flex items-center justify-between gap-2">
-                  <h3 className="text-[13px] font-semibold tracking-tight text-ink">Teslim edilecek</h3>
+                  <h3 className="flex items-center gap-2 text-[14px] font-semibold tracking-tight text-ink">
+                    <CheckGlyph size={18} className="text-[#1f8f9c]" /> Teslim edilecek
+                  </h3>
                   <SeeAll href={`/list?person=${user.id}`} label="İşlerim" />
                 </div>
                 {today.length === 0 ? (
@@ -560,9 +570,11 @@ export default async function HomePage() {
 
 /** Başlıklı kutu — üç kademenin ortak çerçevesi. */
 function Panel({
-  title, tone = "muted", href, children,
+  title, icon, hex, tone = "muted", href, children,
 }: {
   title: string;
+  icon: AppIcon;
+  hex: string;
   tone?: "danger" | "muted";
   href: string;
   children: React.ReactNode;
@@ -572,10 +584,11 @@ function Panel({
       <div className="flex items-center justify-between gap-2 border-b border-hairline px-5 py-3">
         <h2
           className={cn(
-            "text-[12px] font-semibold uppercase tracking-[0.08em]",
-            tone === "danger" ? "text-danger" : "text-subtle",
+            "flex items-center gap-2.5 text-[16px] font-semibold tracking-tight",
+            tone === "danger" ? "text-danger" : "text-ink",
           )}
         >
+          <IconTile icon={icon} hex={hex} size="sm" />
           {title}
         </h2>
         <SeeAll href={href} label="Tümü" />

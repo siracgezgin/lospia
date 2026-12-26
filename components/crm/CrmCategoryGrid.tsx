@@ -2,12 +2,12 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Search } from "lucide-react";
 import {
-  Award, Building2, Crown, Factory, Handshake, Newspaper,
-  Search, Users, UsersRound, CalendarClock, FolderOpen, Network,
-  UserRound,
-} from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+  BankGlyph, BriefcaseGlyph, ChatGlyph, CrownGlyph, FactoryGlyph, FolderGlyph, NetworkGlyph, NewsGlyph, PeopleGlyph,
+  PersonGlyph, ScissorsGlyph, StarGlyph, type AppIcon,
+} from "@/components/icons/glyphs";
+import { HUE } from "@/lib/design/hues";
 import { Tile, TileGrid } from "@/components/ui/TileGrid";
 import { TextInput } from "@/components/ui/Field";
 import { CRM_CATEGORIES, crmCategoryOfSegment } from "@/lib/crm/constants";
@@ -33,35 +33,22 @@ import type { WorkspaceContact } from "@/types";
  * bilmek zorunda değildir; eşleşen kutular süzülür.
  */
 
-const CATEGORY_ICON: Record<string, LucideIcon> = {
-  celebrity: Award,
-  basin: Newspaper,
-  vip: Crown,
-  outsource: Factory,
-  toplanti: CalendarClock,
-  dis_ekip: Handshake,
-  uretim: Building2,
-  ekibimiz: UsersRound,
-  dernek: Users,
-  kolektif: Network,
-  diger: FolderOpen,
+/** Kutu kimliği — her kategori her açılışta AYNI simge ve renkte (Collection
+ *  ile aynı yaklaşım: renk kimliktir, dekor değil). On iki kutunun üçü yeşil,
+ *  üçü kurşuniydi; artık hiçbiri komşusuyla aynı ailede değil. */
+const CATEGORY_IDENTITY: Record<string, { icon: AppIcon; hex: string }> = {
+  celebrity: { icon: StarGlyph, hex: HUE.red },
+  basin:     { icon: NewsGlyph, hex: HUE.blue },
+  vip:       { icon: CrownGlyph, hex: HUE.gold },
+  outsource: { icon: ScissorsGlyph, hex: HUE.green },
+  toplanti:  { icon: ChatGlyph, hex: HUE.brand },
+  dis_ekip:  { icon: BriefcaseGlyph, hex: HUE.violet },
+  uretim:    { icon: FactoryGlyph, hex: HUE.teal },
+  ekibimiz:  { icon: PeopleGlyph, hex: HUE.orange },
+  dernek:    { icon: BankGlyph, hex: HUE.slate },
+  kolektif:  { icon: NetworkGlyph, hex: HUE.magenta },
 };
-
-/** Kutu kimliği — her kategori her açılışta AYNI renkte (Collection ile aynı
- *  yaklaşım: renk kimliktir, dekor değil). */
-const CATEGORY_HEX: Record<string, string> = {
-  celebrity: "#b03a2e",
-  basin: "#415167",
-  vip: "#6a4a0f",
-  outsource: "#165c31",
-  toplanti: "#175575",
-  dis_ekip: "#273dca",
-  uretim: "#465610",
-  ekibimiz: "#165a50",
-  dernek: "#505a6d",
-  kolektif: "#0c6d66",
-  diger: "#535b60",
-};
+const OTHER_IDENTITY = { icon: FolderGlyph, hex: HUE.gray };
 
 function norm(s: string): string {
   return (s ?? "")
@@ -128,7 +115,7 @@ export function CrmCategoryGrid({ contacts, showCustomers = false }: {
 
       <TileGrid>
         {showCustomers && !query.trim() && (
-          <Tile onClick={() => router.push("/customers")} title="Customers" icon={UserRound} colorHex="#535b60" />
+          <Tile onClick={() => router.push("/customers")} title="Customers" icon={PersonGlyph} colorHex={HUE.navy} />
         )}
         {visible.map((cat) => {
           const n = counts[cat.key] ?? 0;
@@ -138,8 +125,8 @@ export function CrmCategoryGrid({ contacts, showCustomers = false }: {
               onClick={() => router.push(`/crm?k=${cat.key}`)}
               title={cat.label}
               meta={n > 0 ? `${n} kişi` : cat.hint}
-              icon={CATEGORY_ICON[cat.key] ?? FolderOpen}
-              colorHex={CATEGORY_HEX[cat.key] ?? "#535b60"}
+              icon={(CATEGORY_IDENTITY[cat.key] ?? OTHER_IDENTITY).icon}
+              colorHex={(CATEGORY_IDENTITY[cat.key] ?? OTHER_IDENTITY).hex}
             />
           );
         })}

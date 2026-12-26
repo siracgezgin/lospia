@@ -130,7 +130,7 @@ export default async function ProfilePage() {
               değiştirebileceği tek yer burası. Kapalı başlar: sayfanın ana işi
               ad/ünvan düzenlemek. */}
           <div className="border-t border-hairline px-5 py-5">
-            <h2 className="mb-1 text-[12px] font-semibold uppercase tracking-[0.08em] text-subtle">
+            <h2 className="mb-1 text-[12.5px] font-semibold text-subtle">
               Güvenlik
             </h2>
             <p className="mb-3 text-[12.5px] leading-relaxed text-muted">
@@ -144,7 +144,7 @@ export default async function ProfilePage() {
         {/* ── Hesap + kısayollar ───────────────────────────────────────── */}
         <div className="space-y-4">
           <section className="overflow-hidden rounded-card border border-hairline bg-surface shadow-card">
-            <h2 className="border-b border-hairline px-5 py-3 text-[12px] font-semibold uppercase tracking-[0.08em] text-subtle">
+            <h2 className="border-b border-hairline px-5 py-3 text-[12.5px] font-semibold text-subtle">
               Hesap
             </h2>
             <dl className="divide-y divide-hairline">
@@ -165,7 +165,7 @@ export default async function ProfilePage() {
           </section>
 
           <section className="overflow-hidden rounded-card border border-hairline bg-surface shadow-card">
-            <h2 className="border-b border-hairline px-5 py-3 text-[12px] font-semibold uppercase tracking-[0.08em] text-subtle">
+            <h2 className="border-b border-hairline px-5 py-3 text-[12.5px] font-semibold text-subtle">
               Kısayollar
             </h2>
             <div className="divide-y divide-hairline">

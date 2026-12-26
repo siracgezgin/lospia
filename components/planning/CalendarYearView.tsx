@@ -158,7 +158,7 @@ export function CalendarYearView({ loadByDay, initialYear, viewSwitch }: Props) 
 
             <div className="grid grid-cols-7 px-2 pb-2 pt-1.5">
               {DOW.map((d, i) => (
-                <span key={i} className="py-1 text-center text-[12px] font-semibold uppercase text-subtle">
+                <span key={i} className="py-1 text-center text-[12.5px] font-semibold text-subtle">
                   {d}
                 </span>
               ))}

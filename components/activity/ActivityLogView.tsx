@@ -40,11 +40,11 @@ export type ActivityRow = {
 type Tone = "success" | "info" | "warning" | "approval" | "danger" | "neutral";
 
 const TONE_CLS: Record<Tone, string> = {
-  success:  "bg-success/10 text-success",
-  info:     "bg-info/10 text-info",
-  warning:  "bg-warning/10 text-warning",
-  approval: "bg-approval/10 text-approval",
-  danger:   "bg-danger/10 text-danger",
+  success:  "bg-success-soft text-success",
+  info:     "bg-info-soft text-info",
+  warning:  "bg-warning-soft text-warning",
+  approval: "bg-approval-soft text-approval",
+  danger:   "bg-danger-soft text-danger",
   neutral:  "bg-surface-sunken text-muted",
 };
 

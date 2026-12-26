@@ -29,10 +29,10 @@ const VISIBLE_LIMIT = 6;
    budur; departman rozeti kalktı, adı meta satırında düz metin olarak yazar
    ("başlık · tür · departman" kuralı). */
 const NOTE_TYPE_TONE: Record<TaskNoteType, string> = {
-  info:             "bg-info/10 text-info border border-info/30",
-  action_required:  "bg-hold/10 text-hold border border-hold/30",
+  info:             "bg-info-soft text-info border border-info/30",
+  action_required:  "bg-hold-soft text-hold border border-hold/30",
   handoff:          "bg-brand-soft text-brand-strong border border-brand-ring/50",
-  approval_waiting: "bg-approval/10 text-approval border border-approval/30",
+  approval_waiting: "bg-approval-soft text-approval border border-approval/30",
 };
 
 type AckRow = { note_id: string; user_id: string; action: string };

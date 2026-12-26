@@ -306,7 +306,7 @@ export function SheetPrintSheet({
         </p>
       )}
       {spills && (
-        <p className="no-print mb-3 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-[12.5px] text-ink">
+        <p className="no-print mb-3 rounded-lg border border-warning/30 bg-warning-soft px-3 py-2 text-[12.5px] text-ink">
           <strong className="font-semibold">Bu föy tek sayfaya okunabilir biçimde sığmıyor.</strong>{" "}
           Sığdırmak için yazıyı okunamayacak kadar küçültmek gerekirdi, o yüzden bölümler
           bölünmeden birden fazla sayfaya basılıyor. Tek sayfa şart ise ölçü satırlarını

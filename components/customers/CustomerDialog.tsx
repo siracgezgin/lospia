@@ -81,7 +81,7 @@ export function CustomerDialog({
     >
       <div className="space-y-3.5">
         {error && (
-          <p role="alert" className="rounded-control border border-danger/30 bg-danger/10 px-3 py-2 text-[13.5px] font-medium text-danger">{error}</p>
+          <p role="alert" className="rounded-control border border-danger/30 bg-danger-soft px-3 py-2 text-[13.5px] font-medium text-danger">{error}</p>
         )}
         <FieldGrid>
           <Field label="Ad Soyad"><TextInput value={form.full_name} onChange={(e) => set("full_name", e.target.value)} autoFocus={!customer} /></Field>

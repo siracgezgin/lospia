@@ -75,6 +75,8 @@ asli_filinta_logo_transparent.png
 
 # local utility scripts not for production
 scripts/import-*.ts
+# elle çalıştırılan içerik (yıllık plan verisi) — depo herkese açık
+scripts/sql/
 # ...ama toplantı takvimi içe aktarıcısı DEPODA DURUR: içinde gizli anahtar yok
 # (hepsi ortam değişkeninden okunur) ve Excel → planning eşlemesinin tek kaydı o.
 # Kardeşi scripts/import-production-foys.py da zaten izleniyor; yukarıdaki kalıbın

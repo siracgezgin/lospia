@@ -58,7 +58,7 @@ export default async function LoginPage({
             draggable={false}
           />
           <div className="space-y-1.5">
-            <p className="text-[13.5px] leading-relaxed text-muted">
+            <p className="text-balance text-[13.5px] leading-relaxed text-muted">
               Görevler, ekip akışı ve operasyon takibi için giriş yapın.
             </p>
             {brand.loginSubtitle && (
@@ -72,7 +72,7 @@ export default async function LoginPage({
         {sessionExpired && (
           <p
             role="status"
-            className="rounded-control border border-warning/30 bg-warning/5 px-3 py-2 text-[13px] leading-relaxed text-ink"
+            className="rounded-control border border-warning/30 bg-warning-soft px-3 py-2 text-[13px] leading-relaxed text-ink"
           >
             Oturumunuz sona ermiş. Lütfen tekrar giriş yapın.
           </p>

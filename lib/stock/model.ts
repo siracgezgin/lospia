@@ -40,12 +40,12 @@ export type MovementKind = "giris" | "satis" | "iade" | "transfer" | "sayim" | "
  * 0 = özel (transfer iki bacak, sayım fark kadar).
  */
 export const MOVEMENT_KINDS: { key: MovementKind; label: string; sign: 1 | -1 | 0; tone: string }[] = [
-  { key: "satis", label: "Satış", sign: -1, tone: "bg-success/12 text-success" },
-  { key: "giris", label: "Stok girişi", sign: 1, tone: "bg-info/12 text-info" },
-  { key: "iade", label: "İade", sign: 1, tone: "bg-warning/15 text-warning" },
+  { key: "satis", label: "Satış", sign: -1, tone: "bg-success-soft text-success" },
+  { key: "giris", label: "Stok girişi", sign: 1, tone: "bg-info-soft text-info" },
+  { key: "iade", label: "İade", sign: 1, tone: "bg-warning-soft text-warning" },
   { key: "transfer", label: "Transfer", sign: 0, tone: "bg-surface-sunken text-muted" },
   { key: "sayim", label: "Sayım", sign: 0, tone: "bg-surface-sunken text-muted" },
-  { key: "cikis", label: "Çıkış", sign: -1, tone: "bg-danger/10 text-danger" },
+  { key: "cikis", label: "Çıkış", sign: -1, tone: "bg-danger-soft text-danger" },
 ];
 
 /** Site eşitlemesinin yazdığı sayım hareketinin notu — kişi değil, site yazdı. */

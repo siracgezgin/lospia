@@ -285,7 +285,7 @@ export function WebPushDialog({ onClose }: { onClose: () => void }) {
                 {problem.length > 0 && <> · <span className="text-warning">{problem.length} ürün gönderilemiyor</span></>}
               </p>
               {problem.length > 0 && (
-                <ul className="mt-2 space-y-1 rounded-card border border-warning/30 bg-warning/5 px-3 py-2">
+                <ul className="mt-2 space-y-1 rounded-card border border-warning/30 bg-warning-soft px-3 py-2">
                   {problem.map((p) => (
                     <li key={p.item.sheetId} className="text-[12.5px] text-ink">
                       <AlertTriangle size={12} className="mr-1 inline text-warning" aria-hidden />
@@ -356,7 +356,7 @@ function Step({ n, title, done, children }: { n: number; title: string; done: bo
 
 function Alert({ children }: { children: React.ReactNode }) {
   return (
-    <p role="alert" className="mt-2 flex items-start gap-1.5 rounded-control border border-danger/30 bg-danger/10 px-3 py-2 text-[12.5px] font-medium text-danger">
+    <p role="alert" className="mt-2 flex items-start gap-1.5 rounded-control border border-danger/30 bg-danger-soft px-3 py-2 text-[12.5px] font-medium text-danger">
       <Globe size={13} className="mt-0.5 shrink-0" aria-hidden />
       {children}
     </p>

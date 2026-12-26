@@ -67,7 +67,7 @@ export function CustomerList({
         <EmptyState icon={UserRound} title={rows.length === 0 ? "Henüz kişi yok" : "Kişi bulunamadı"} />
       ) : (
         <>
-          <div className={cn(ROW_GRID, "mb-1.5 hidden px-3 text-[12px] font-semibold uppercase tracking-[0.05em] text-muted md:grid")}>
+          <div className={cn(ROW_GRID, "mb-1.5 hidden px-3 text-[12.5px] font-semibold text-muted md:grid")}>
             <span>Ad Soyad</span>
             <span>E-posta</span>
             <span>Telefon</span>
@@ -93,7 +93,7 @@ export function CustomerList({
                         {c.email_status !== "ok" && (
                           <span className={cn(
                             "inline-flex rounded-full px-2 py-0.5 text-[12px] font-medium",
-                            c.email_status === "hatali" ? "bg-danger/10 text-danger" : "bg-surface-sunken text-muted",
+                            c.email_status === "hatali" ? "bg-danger-soft text-danger" : "bg-surface-sunken text-muted",
                           )}>
                             {STATUS_LABEL[c.email_status]}
                           </span>

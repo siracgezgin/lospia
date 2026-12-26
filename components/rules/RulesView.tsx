@@ -390,7 +390,7 @@ export function RulesView({
         {actionError && (
           <div
             role="alert"
-            className="anim-fade-down flex items-start justify-between gap-3 rounded-control border border-danger/25 bg-danger/8 px-3 py-2 text-[13px] leading-relaxed text-danger"
+            className="anim-fade-down flex items-start justify-between gap-3 rounded-control border border-danger/25 bg-danger-soft px-3 py-2 text-[13px] leading-relaxed text-danger"
           >
             <span className="min-w-0 break-words py-1">{actionError}</span>
             <IconButton size="sm" aria-label="Kapat" onClick={() => setActionError(null)} className="-mr-1 text-danger hover:bg-danger/10 hover:text-danger">

@@ -3,7 +3,8 @@
 import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Download, FileText, ImagePlus, Loader2, Package, Plus, Search, X } from "lucide-react";
+import { Download, FileText, ImagePlus, Loader2, Plus, Search, X } from "lucide-react";
+import { CubeGlyph } from "@/components/icons/glyphs";
 import { cn } from "@/lib/utils/cn";
 import { useLiveRefresh } from "@/components/stock/useLiveRefresh";
 import { SiteSync } from "@/components/stock/SiteSync";
@@ -55,7 +56,7 @@ export function StockTabs({ scope, active }: { scope: string; active: StockTab }
       aria-current={active === key ? "page" : undefined}
       className={cn(
         "inline-flex h-9 items-center rounded-full px-4 text-[13px] font-medium transition-all",
-        active === key ? "bg-ink text-white" : "text-muted hover:bg-surface-hover hover:text-ink",
+        active === key ? "bg-brand-soft font-semibold text-brand-strong" : "text-muted hover:bg-surface hover:text-ink",
       )}
     >
       {label}
@@ -174,7 +175,7 @@ export function StockList({
 
       {shown.length === 0 ? (
         <EmptyState
-          icon={Package}
+          icon={CubeGlyph}
           title={products.length === 0 ? "Henüz ürün yok" : "Ürün bulunamadı"}
           action={
             onlyHere && products.length > 0 && !query ? (
@@ -188,7 +189,7 @@ export function StockList({
             NE olduğu yazsın. Sıraç (17.11.2026, canlı ekran): "Çok anlamadım,
             böyle mi olacak?" — başlıksız satırda yuvarlak içindeki "M 1"in
             beden ve adet olduğu okunmuyordu. */}
-        <div className={cn(ROW_GRID, "mb-1.5 hidden px-3 text-[12px] font-semibold uppercase tracking-[0.05em] text-muted md:grid")}>
+        <div className={cn(ROW_GRID, "mb-1.5 hidden px-3 text-[12.5px] font-semibold text-muted md:grid")}>
           <span>Ürün</span>
           <span>{locationId ? "Beden · eldeki adet" : "Yer · beden · adet"}</span>
           <span className="text-right">Toplam</span>
@@ -250,7 +251,7 @@ function Thumb({ src, className }: { src: string; className: string }) {
     <img src={src} alt="" loading="lazy" className={cn("shrink-0 rounded-control bg-[#f1f1f1] object-cover", className)} />
   ) : (
     <span className={cn("flex shrink-0 items-center justify-center rounded-control bg-surface-sunken text-subtle", className)} aria-hidden>
-      <Package size={18} />
+      <CubeGlyph size={24} />
     </span>
   );
 }
@@ -294,7 +295,7 @@ function SizeChips({ sizes, hideZero = false }: { sizes: Map<string, number>; hi
             title={`${s} bedenden ${n} adet`}
             className={cn(
               "inline-flex items-center overflow-hidden rounded-control border text-[12.5px] tabular-nums",
-              n > 0 ? "border-line-strong" : "border-line opacity-60",
+              n > 0 ? "border-line" : "border-hairline opacity-60",
             )}
           >
             <span className="bg-surface-sunken px-2 py-1 font-medium text-muted">{s}</span>
@@ -374,7 +375,7 @@ export function ExcelLink({ href }: { href: string }) {
   return (
     <a
       href={href}
-      className="inline-flex h-8 items-center gap-1.5 rounded-control border border-line-strong bg-surface px-3 text-[13px] font-medium text-ink transition-all hover:bg-surface-hover pointer-coarse:h-10"
+      className="inline-flex h-8 items-center gap-1.5 rounded-control border border-line bg-surface px-3 text-[13px] font-medium text-ink transition-all hover:bg-surface-hover pointer-coarse:h-10"
     >
       <Download size={14} aria-hidden /> Excel
     </a>
@@ -466,7 +467,7 @@ function MovementDialog({
               onClick={() => { setKind(k.key); setError(null); if (k.key === "sayim") setQty(String(onHand)); }}
               className={cn(
                 "h-9 rounded-full border px-3.5 text-[13px] font-medium transition-all",
-                kind === k.key ? "border-ink bg-ink text-white" : "border-line-strong text-ink hover:bg-surface-hover",
+                kind === k.key ? "border-brand/40 bg-brand-soft text-brand-strong" : "border-line text-ink hover:bg-surface-hover",
               )}
             >
               {k.label}
@@ -511,7 +512,7 @@ function MovementDialog({
                   onClick={() => { setSize(s); setCustomSize(""); if (kind === "sayim") setQty(String(n)); }}
                   className={cn(
                     "inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-[13px] tabular-nums transition-all disabled:opacity-40",
-                    chosen === s ? "border-ink bg-ink text-white" : "border-line-strong text-ink hover:bg-surface-hover",
+                    chosen === s ? "border-brand/40 bg-brand-soft text-brand-strong" : "border-line text-ink hover:bg-surface-hover",
                   )}
                 >
                   <span className="font-medium">{s}</span>
@@ -548,7 +549,7 @@ function MovementDialog({
         </Field>
 
         {error && (
-          <p role="alert" className="rounded-control border border-danger/30 bg-danger/10 px-3 py-2 text-[13.5px] font-medium text-danger">{error}</p>
+          <p role="alert" className="rounded-control border border-danger/30 bg-danger-soft px-3 py-2 text-[13.5px] font-medium text-danger">{error}</p>
         )}
       </div>
     </Overlay>
@@ -683,7 +684,7 @@ function ProductDialog({
                     <td className="py-1.5 pl-4 text-right font-semibold">{sizes.reduce((n, s) => n + cell(l.id, s), 0)}</td>
                   </tr>
                 ))}
-                <tr className="border-t border-line-strong font-semibold">
+                <tr className="border-t border-line font-semibold">
                   <td className="py-1.5 pr-6">Toplam</td>
                   {sizes.map((s) => <td key={s} className="px-3 py-1.5 text-right">{locations.reduce((n, l) => n + cell(l.id, s), 0)}</td>)}
                   <td className="py-1.5 pl-4 text-right">{mine.reduce((n, l) => n + l.qty, 0)}</td>
@@ -694,7 +695,7 @@ function ProductDialog({
         )}
 
         {error && (
-          <p role="alert" className="rounded-control border border-danger/30 bg-danger/10 px-3 py-2 text-[13.5px] font-medium text-danger">{error}</p>
+          <p role="alert" className="rounded-control border border-danger/30 bg-danger-soft px-3 py-2 text-[13.5px] font-medium text-danger">{error}</p>
         )}
       </div>
       {dialog}
@@ -799,7 +800,7 @@ function ImageField({ value, disabled, prefix, onChange }: { value: string; disa
           // eslint-disable-next-line @next/next/no-img-element
           <img src={value} alt="" className="aspect-[3/4] w-28 rounded-control bg-[#f1f1f1] object-cover" />
         ) : (
-          <div className="flex aspect-[3/4] w-28 items-center justify-center rounded-control bg-surface-sunken text-subtle"><Package size={22} aria-hidden /></div>
+          <div className="flex aspect-[3/4] w-28 items-center justify-center rounded-control bg-surface-sunken text-subtle"><CubeGlyph size={34} /></div>
         )}
         {value && !disabled && (
           <button type="button" onClick={() => onChange("")} aria-label="Görseli kaldır" title="Kaldır"
@@ -810,7 +811,7 @@ function ImageField({ value, disabled, prefix, onChange }: { value: string; disa
       </div>
       {!disabled && (
         <button type="button" onClick={() => inputRef.current?.click()} disabled={busy}
-          className="mt-2 inline-flex h-8 w-28 items-center justify-center gap-1.5 rounded-control border border-line-strong text-[12.5px] font-medium text-ink transition-all hover:bg-surface-hover">
+          className="mt-2 inline-flex h-8 w-28 items-center justify-center gap-1.5 rounded-control border border-line text-[12.5px] font-medium text-ink transition-all hover:bg-surface-hover">
           {busy ? <Loader2 size={13} className="animate-spin" aria-hidden /> : <ImagePlus size={13} aria-hidden />} Görsel
         </button>
       )}

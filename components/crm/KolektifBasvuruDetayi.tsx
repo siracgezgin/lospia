@@ -31,7 +31,7 @@ function tarih(s: string): string {
 function Liste({ baslik, maddeler }: { baslik: string; maddeler: string[] }) {
   return (
     <div className="min-w-0">
-      <h4 className="text-[12px] font-semibold uppercase tracking-[0.08em] text-subtle">{baslik}</h4>
+      <h4 className="text-[12.5px] font-semibold text-subtle">{baslik}</h4>
       {maddeler.length === 0 ? (
         <p className="mt-1 text-[13px] text-subtle">Belirtilmedi</p>
       ) : (
@@ -98,7 +98,7 @@ export function KolektifBasvuruDetayi({ b }: { b: KolektifKayit }) {
       {b.bolumler.map((bolum, bi) => (
         <div key={bolum.baslik ?? `bolum-${bi}`}>
           {bolum.baslik ? (
-            <h4 className="mb-1 text-[12px] font-semibold uppercase tracking-[0.08em] text-subtle">{bolum.baslik}</h4>
+            <h4 className="mb-1 text-[12.5px] font-semibold text-subtle">{bolum.baslik}</h4>
           ) : null}
           <dl className="divide-y divide-hairline border-y border-hairline">
             {bolum.sorular.map((s, si) => (

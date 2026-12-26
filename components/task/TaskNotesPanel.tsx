@@ -59,10 +59,10 @@ const ACTIONABLE_TYPES: TaskNoteType[] = ["action_required", "handoff", "approva
    paletiyle yazılmış; lib dokunulmaz olduğundan görsel ton burada seçilir,
    etiket metni oradan gelir.) */
 const NOTE_TYPE_TONE: Record<TaskNoteType, string> = {
-  info:             "bg-info/10 text-info border-info/25",
-  action_required:  "bg-warning/10 text-warning border-warning/30",
+  info:             "bg-info-soft text-info border-info/25",
+  action_required:  "bg-warning-soft text-warning border-warning/30",
   handoff:          "bg-brand-soft text-brand-strong border-brand-ring/50",
-  approval_waiting: "bg-approval/10 text-approval border-approval/25",
+  approval_waiting: "bg-approval-soft text-approval border-approval/25",
 };
 
 function shortDate(iso: string | null | undefined): string {
@@ -184,7 +184,7 @@ function NoteItem({
         "rounded-control border p-3 space-y-2 transition-colors duration-150",
         // Sabitlenmiş not: uyarı tonunda hafif dolgu (ham amber yerine token).
         note.is_pinned
-          ? "border-warning/30 bg-warning/5"
+          ? "border-warning/30 bg-warning-soft"
           : "border-hairline bg-surface-muted hover:border-line",
       )}
     >

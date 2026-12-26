@@ -166,7 +166,7 @@ export function CreateAccountPanel({ workspaceId, departments = [], takenColors 
           otomatik atanır. İkon seçici kaldırıldı — kişiler fotoğraf ya da baş
           harfle çiziliyor (Aslı Hanım, 2026-08-24). */}
       <div>
-        <p className="mb-2 text-[12px] font-semibold uppercase tracking-[0.08em] text-subtle">
+        <p className="mb-2 text-[12.5px] font-semibold text-subtle">
           Renk <span className="font-normal normal-case tracking-normal">· boş bırakılırsa otomatik</span>
         </p>
         <div role="group" aria-label="Kişi rengi" className="flex flex-wrap items-center gap-2">

@@ -76,7 +76,7 @@ function PasswordReset({ memberId, name, busy }: { memberId: string; name: strin
 
   return (
     <div className="border-t border-hairline pt-4">
-      <p className="mb-2 text-[12px] font-semibold uppercase tracking-[0.08em] text-subtle">Şifre</p>
+      <p className="mb-2 text-[12.5px] font-semibold text-subtle">Şifre</p>
       {open ? (
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
           <Field
@@ -237,7 +237,7 @@ export function MemberEditPanel({
           {/* RENK — eşit kutucuklar, seçili olan halkayla ve tikle belli;
               klavyeyle gezilir (düğme + aria-pressed). Hover'da büyüme yok. */}
           <div>
-            <p className="mb-2 text-[12px] font-semibold uppercase tracking-[0.08em] text-subtle">Renk</p>
+            <p className="mb-2 text-[12.5px] font-semibold text-subtle">Renk</p>
             <div role="group" aria-label="Kişi rengi" className="flex flex-wrap items-center gap-2">
               {PERSON_TONES.map((t) => {
                 const owner = usedColors.get(t.key);
@@ -292,7 +292,7 @@ export function MemberEditPanel({
               Profil sayfasından da değiştirebilir. Fotoğraf yoksa kişi kendi
               renginde baş harfleriyle çıkar — renk seçici bu yüzden kalıyor. */}
           <div>
-            <p className="mb-2 text-[12px] font-semibold uppercase tracking-[0.08em] text-subtle">Fotoğraf</p>
+            <p className="mb-2 text-[12.5px] font-semibold text-subtle">Fotoğraf</p>
             <AvatarUploader
               userId={member.userId}
               name={member.name}

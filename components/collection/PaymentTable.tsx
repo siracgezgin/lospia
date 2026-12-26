@@ -4,9 +4,10 @@ import { useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
-  Wallet, ClipboardList, Check, Loader2, HandCoins, ChevronLeft, Scissors, Boxes,
+  Wallet, ClipboardList, Check, Loader2, HandCoins, ChevronLeft, Boxes,
   MapPin, Clock3, Package, Search,
 } from "lucide-react";
+import { ScissorsGlyph } from "@/components/icons/glyphs";
 import { cn } from "@/lib/utils/cn";
 import { updateProductionSheetPricing } from "@/lib/actions/production";
 import {
@@ -77,8 +78,8 @@ function pricingPayload(p: ProductionPricing) {
 
 // Sticky başlık/dip hücreleri — tablo border-separate olduğundan çizgiler
 // hücrede yaşar (border-collapse sticky ile çizgiyi geride bırakır).
-const thSticky = "sticky top-0 z-10 border-b border-line-strong bg-surface py-2.5";
-const tfSticky = "sticky bottom-0 z-10 border-t border-line-strong bg-surface-muted px-2 py-2";
+const thSticky = "sticky top-0 z-10 border-b border-line bg-surface py-2.5";
+const tfSticky = "sticky bottom-0 z-10 border-t border-line bg-surface-muted px-2 py-2";
 const groupSep = "border-l border-hairline";
 
 /**
@@ -326,7 +327,7 @@ export function PaymentTable({ rows, manufacturers = [], seasons = [] }: Props) 
       />
 
       {saveError && (
-        <p role="alert" className="anim-fade-down mb-3 rounded-control border border-danger/30 bg-danger/10 px-3 py-2 text-[13.5px] font-medium text-danger">
+        <p role="alert" className="anim-fade-down mb-3 rounded-control border border-danger/30 bg-danger-soft px-3 py-2 text-[13.5px] font-medium text-danger">
           {saveError}
         </p>
       )}
@@ -391,7 +392,7 @@ export function PaymentTable({ rows, manufacturers = [], seasons = [] }: Props) 
                 <thead>
                   {/* Dikey çizgi yok; yalnız ÖDEME ile FATURA grubu arasında
                       tek ince ayırıcı — iki ayrı defter olduğu okunsun. */}
-                  <tr className="text-[12px] font-semibold uppercase tracking-[0.06em] text-muted">
+                  <tr className="text-[12.5px] font-semibold text-muted">
                     {/* Ürün sütunu yatayda da sabit — telefonda fatura
                         sütunlarına kayarken satırın kimliği kaybolmasın. */}
                     {/* Sütun ölçüleri Maliyet tablosuyla aynı ailede: adet 88,
@@ -530,7 +531,7 @@ export function PaymentTable({ rows, manufacturers = [], seasons = [] }: Props) 
                   title={u.name}
                   photoUrl={u.rec?.photo_url ?? null}
                   initials={unknown ? undefined : getPersonInitials(u.name)}
-                  icon={unknown ? Scissors : undefined}
+                  icon={unknown ? ScissorsGlyph : undefined}
                   colorHex={tone.hex}
                   metaNode={
                     <>

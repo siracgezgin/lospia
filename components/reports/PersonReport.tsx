@@ -184,7 +184,7 @@ export function PersonReport({
         {error ? (
           <p
             role="alert"
-            className="mt-4 rounded-control border border-danger/30 bg-danger/5 px-3 py-4 text-center text-[13.5px] text-ink"
+            className="mt-4 rounded-control border border-danger/30 bg-danger-soft px-3 py-4 text-center text-[13.5px] text-ink"
           >
             {error}
           </p>
@@ -215,7 +215,7 @@ function AllLink({ href }: { href: string }) {
 function Block({ title, tone, children }: { title: string; tone?: "danger"; children: React.ReactNode }) {
   return (
     <section className="print-keep border-b border-line py-4 last:border-b-0">
-      <h2 className={cn("mb-1.5 text-[13px] font-semibold uppercase tracking-wider", tone === "danger" ? "text-danger" : "text-muted")}>
+      <h2 className={cn("mb-1.5 text-[13px] font-semibold", tone === "danger" ? "text-danger" : "text-muted")}>
         {title}
       </h2>
       {children}

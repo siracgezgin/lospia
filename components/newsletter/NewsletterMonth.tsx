@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Mail } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { MailGlyph } from "@/components/icons/glyphs";
+import { HUE } from "@/lib/design/hues";
 import { addMonths, format, parseISO } from "date-fns";
 import { tr } from "date-fns/locale";
 import { cn } from "@/lib/utils/cn";
@@ -9,7 +11,7 @@ import { Tile, TileGrid } from "@/components/ui/TileGrid";
 import { NEWSLETTER_STATUSES, type NewsletterWeek } from "@/lib/newsletter/model";
 
 /**
- * AYIN PAZARTESİLERİ — bülten planının giriş ekranı.
+ * AYIN BÜLTENLERİ — bülten planının giriş ekranı.
  *
  * Tek tasarım dili: kutucuk (Pano kişi kartı). Kart başına TEK rozet — durum.
  * Kartın altında tema ya da konu satırı yazar; sayı yok.
@@ -49,7 +51,8 @@ export function NewsletterMonth({ month, weeks }: { month: string; weeks: Newsle
               title={format(parseISO(w.send_date), "d MMMM", { locale: tr })}
               meta={line || " "}
               photoUrl={cover}
-              icon={Mail}
+              icon={MailGlyph}
+              colorHex={cover ? undefined : HUE.blue}
               badge={
                 w.id ? (
                   <span className={cn("rounded-full px-2 py-0.5 text-[12px] font-semibold", st.tone)}>{st.label}</span>

@@ -339,7 +339,7 @@ export function CrmView({
       {error && (
         <div
           role="alert"
-          className="anim-fade-down mb-3 flex items-start gap-2 rounded-control border border-danger/25 bg-danger/8 px-3 py-2.5 text-[13px] leading-relaxed text-danger"
+          className="anim-fade-down mb-3 flex items-start gap-2 rounded-control border border-danger/25 bg-danger-soft px-3 py-2.5 text-[13px] leading-relaxed text-danger"
         >
           <AlertCircle size={15} className="mt-0.5 shrink-0" aria-hidden />
           <span className="min-w-0 break-words">{error}</span>
@@ -371,7 +371,7 @@ export function CrmView({
                   key={c.key}
                   scope="col"
                   className={cn(
-                    "whitespace-nowrap border-b border-line bg-surface-muted px-2 py-2 text-left text-[12px] font-semibold uppercase tracking-[0.08em] text-subtle",
+                    "whitespace-nowrap border-b border-line bg-surface-muted px-2 py-2 text-left text-[12.5px] font-semibold text-subtle",
                     i === 0 && "sticky left-0 z-20 border-r border-line",
                   )}
                 >
@@ -384,7 +384,7 @@ export function CrmView({
                   </SortHeader>
                 </th>
               ))}
-              <th scope="col" className="whitespace-nowrap border-b border-line bg-surface-muted px-2 py-2 text-left text-[12px] font-semibold uppercase tracking-[0.08em] text-subtle">
+              <th scope="col" className="whitespace-nowrap border-b border-line bg-surface-muted px-2 py-2 text-left text-[12.5px] font-semibold text-subtle">
                 Görevler
               </th>
               {canWrite && <th className="border-b border-line bg-surface-muted px-2 py-2" />}
@@ -685,7 +685,7 @@ export function CrmView({
               if (!e.currentTarget.contains(e.relatedTarget as Node | null)) commitDraft();
             }}
           >
-            <p className="mb-2 text-[12px] font-semibold uppercase tracking-[0.08em] text-subtle">Yeni kayıt</p>
+            <p className="mb-2 text-[12.5px] font-semibold text-subtle">Yeni kayıt</p>
             <dl className="grid grid-cols-[7.5rem_minmax(0,1fr)] items-center gap-x-2 gap-y-0.5">
               {CRM_GRID_COLUMNS.map((col, i) => (
                 <div key={col.key} className="contents">

@@ -10,8 +10,10 @@ import { CSS } from "@dnd-kit/utilities";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
-  Boxes, ChevronLeft, ClipboardList, ExternalLink, FileDown, FileSpreadsheet, FolderInput, FolderPlus, Footprints, Globe, GripVertical, Handbag, Image as ImageIcon, LayoutGrid, Loader2, Pencil, Plus, Printer, RotateCcw, Rows3, Scissors, Search, ShieldCheck, Shirt, SwatchBook, Trash2, Upload, X,
+  Boxes, ChevronLeft, ExternalLink, FileDown, FileSpreadsheet, FolderInput, FolderPlus, Globe, GripVertical, Image as ImageIcon, LayoutGrid, Loader2, Pencil, Plus, Printer, RotateCcw, Rows3, Search, ShieldCheck, Trash2, Upload, X,
 } from "lucide-react";
+import { BagGlyph, ClipboardGlyph, HangerGlyph, HeelGlyph, ScissorsGlyph, SpoolGlyph, type AppIcon } from "@/components/icons/glyphs";
+import { HUE } from "@/lib/design/hues";
 import { cn } from "@/lib/utils/cn";
 import { deleteProductionSheet } from "@/lib/actions/production";
 import { useConfirm } from "@/components/ui/useConfirm";
@@ -79,29 +81,25 @@ const UNCAT = "__uncat__";
 /** Kategori kimliği — kutucuk rengi ve ikonu. Renkler kişi paletinden gelir ki
  *  uygulamanın tamamı tek renk ailesinde kalsın.
  *
- *  İKONLAR NESNEYİ ANLATIR, süslemez (Sıraç, 2026-08-30: "burdaki ikonlar
- *  profesyonel olsun"). Eskiden One-of-a-Kind'da `Sparkles` (parıltı) vardı:
- *  bir ürün grubunu değil, "özel/sihirli" fikrini anlatan dekoratif bir işaret.
- *  Yerine `Scissors` — terzi masası, elde kesilen tek parça. Accessories'te
- *  `Gem` (mücevher) yalnız takıyı çağrıştırıyordu; ağaçta şapka, çanta ve şal
- *  var, o yüzden `Handbag`. Dördü de aynı çizgi kalınlığında, hepsi somut
- *  bir nesne. */
-const CATEGORY_IDENTITY: Record<string, { hex: string; icon: typeof Shirt }> = {
-  one_of_a_kind: { hex: "#c08921", icon: Scissors },   // altın
-  ready_to_wear: { hex: "#5a6e8b", icon: Shirt },      // kurşuni
-  shoes:         { hex: "#2b95a2", icon: Footprints }, // turkuaz
-  accessories:   { hex: "#7a3bed", icon: Handbag },    // mor
+ *  SİMGE NESNEYİ ANLATIR, süslemez (Sıraç, 2026-08-30: "burdaki ikonlar
+ *  profesyonel olsun"): makas — terzi masası, elde kesilen tek parça; askı —
+ *  hazır giyim; topuklu ve çanta kendileri. */
+const CATEGORY_IDENTITY: Record<string, { hex: string; icon: AppIcon }> = {
+  one_of_a_kind: { hex: HUE.gold, icon: ScissorsGlyph },
+  ready_to_wear: { hex: HUE.blue, icon: HangerGlyph },
+  shoes:         { hex: HUE.teal, icon: HeelGlyph },
+  accessories:   { hex: HUE.violet, icon: BagGlyph },
 };
-const UNCAT_IDENTITY = { hex: "#766b16", icon: ClipboardList };
+const UNCAT_IDENTITY = { hex: HUE.gray, icon: ClipboardGlyph };
 
 /* Kullanıcının açtığı kategorinin kimliği: renk ANAHTARDAN türetilir, rastgele
    değil — aynı kategori her açılışta aynı rengi alır. */
-const NEW_CATEGORY_HUES = ["#1e713d", "#c08921", "#1f63cb", "#7a3bed", "#ce2a93", "#2b95a2", "#d82717"];
-function FALLBACK_IDENTITY(key: string): { hex: string; icon: typeof Shirt } {
+const NEW_CATEGORY_HUES = [HUE.green, HUE.orange, HUE.magenta, HUE.red, HUE.navy, HUE.olive, HUE.plum];
+function FALLBACK_IDENTITY(key: string): { hex: string; icon: AppIcon } {
   let h = 0;
   for (const ch of key) h = ((h * 31) + ch.charCodeAt(0)) & 0x7fffffff;
-  // Kullanıcının açtığı kategori: kumaş kartelası — nötr ama moda dilinde.
-  return { hex: NEW_CATEGORY_HUES[h % NEW_CATEGORY_HUES.length]!, icon: SwatchBook };
+  // Kullanıcının açtığı kategori: iplik makarası — nötr ama moda dilinde.
+  return { hex: NEW_CATEGORY_HUES[h % NEW_CATEGORY_HUES.length]!, icon: SpoolGlyph };
 }
 
 function norm(s: string): string {
@@ -592,13 +590,13 @@ export function CollectionBrowser({ sheets, isAdmin, isOwner = false, seasons = 
       )}
 
       {actionError && (
-        <p role="alert" className="anim-fade-down mb-3 rounded-control border border-danger/30 bg-danger/10 px-3 py-2 text-[13.5px] font-medium text-danger">
+        <p role="alert" className="anim-fade-down mb-3 rounded-control border border-danger/30 bg-danger-soft px-3 py-2 text-[13.5px] font-medium text-danger">
           {actionError}
         </p>
       )}
       {/* Olumlu sonuç — kategori kutularında da ürünlerde de aynı yerde. */}
       {notice && (
-        <p role="status" className="anim-fade-down mb-3 flex items-start justify-between gap-2 rounded-control border border-success/30 bg-success/10 px-3 py-2 text-[13.5px] font-medium text-ink">
+        <p role="status" className="anim-fade-down mb-3 flex items-start justify-between gap-2 rounded-control border border-success/30 bg-success-soft px-3 py-2 text-[13.5px] font-medium text-ink">
           <span>{notice}</span>
           <button type="button" onClick={() => setNotice(null)} aria-label="Kapat" className="shrink-0 text-muted hover:text-ink">
             <X size={14} aria-hidden />
@@ -688,12 +686,13 @@ export function CollectionBrowser({ sheets, isAdmin, isOwner = false, seasons = 
                    aynı: kutu bir piksel yükselir, kenarı koyulaşır. ZEMİN
                    boyanmaz — brand-soft SEÇİLİ öğenin rengidir; hover onu
                    taklit ederse "hangisi seçili" sorusu kayboluyor. */
-                className="group flex w-full flex-col items-center justify-center gap-2.5 rounded-card border-2 border-dashed border-line px-3 pb-5 pt-6 text-center sm:gap-3 sm:px-4 sm:pb-6 sm:pt-8 transition-[transform,box-shadow,border-color,color] duration-[180ms] ease-standard hover:-translate-y-px hover:border-line-strong hover:shadow-card-hover active:translate-y-0 active:shadow-none"
+                className="group flex w-full flex-col items-center justify-center gap-2.5 rounded-card border border-dashed border-line px-3 pb-5 pt-6 text-center sm:gap-3 sm:px-4 sm:pb-6 sm:pt-8 transition-[border-color,background-color,color] duration-[180ms] ease-standard hover:border-brand-ring hover:bg-surface"
               >
-                <span className="grid size-16 shrink-0 place-items-center rounded-full bg-surface-sunken text-subtle transition-colors duration-150 group-hover:text-brand sm:size-24">
-                  <FolderPlus size={30} strokeWidth={1.6} className="sm:size-[34px]" />
+                {/* Komşu simge kutusuyla aynı ölçü ve köşe, içi boş. */}
+                <span className="grid size-16 shrink-0 place-items-center rounded-[19px] border-2 border-dashed border-line text-subtle transition-colors duration-150 group-hover:border-brand group-hover:text-brand sm:size-[84px] sm:rounded-[25px]">
+                  <Plus size={30} strokeWidth={2} aria-hidden />
                 </span>
-                <span className="block text-[16px] font-semibold tracking-tight text-muted transition-colors duration-150 group-hover:text-brand sm:text-[19px]">
+                <span className="block text-[16px] font-semibold tracking-tight text-muted transition-colors duration-150 group-hover:text-brand sm:text-[18px]">
                   Kategori ekle
                 </span>
               </button>
@@ -728,7 +727,7 @@ export function CollectionBrowser({ sheets, isAdmin, isOwner = false, seasons = 
                     aria-label={label}
                     className={cn(
                       "inline-flex size-8 items-center justify-center rounded-[5px] transition-all pointer-coarse:size-10",
-                      listMode === on ? "bg-ink text-white" : "text-muted hover:bg-surface-hover hover:text-ink",
+                      listMode === on ? "bg-brand-soft text-brand-strong" : "text-muted hover:bg-surface-hover hover:text-ink",
                     )}
                   >
                     <Icon size={15} aria-hidden />
@@ -817,7 +816,7 @@ export function CollectionBrowser({ sheets, isAdmin, isOwner = false, seasons = 
                kenarlık yeter. */
             <>
             {coverError && (
-              <p role="alert" className="anim-fade-down mb-3 rounded-control border border-danger/30 bg-danger/10 px-3 py-2 text-[13.5px] font-medium text-danger">
+              <p role="alert" className="anim-fade-down mb-3 rounded-control border border-danger/30 bg-danger-soft px-3 py-2 text-[13.5px] font-medium text-danger">
                 {coverError}
               </p>
             )}

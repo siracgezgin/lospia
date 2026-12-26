@@ -57,12 +57,12 @@ export function ReviewChainManager({
   return (
     <div className="space-y-3">
       {error && (
-        <p role="alert" className="rounded-control border border-danger/30 bg-danger/10 px-3 py-2 text-[13px] font-medium text-danger">
+        <p role="alert" className="rounded-control border border-danger/30 bg-danger-soft px-3 py-2 text-[13px] font-medium text-danger">
           {error}
         </p>
       )}
       {saved && !dirty && (
-        <p role="status" className="rounded-control border border-success/30 bg-success/10 px-3 py-2 text-[13px] font-medium text-success">
+        <p role="status" className="rounded-control border border-success/30 bg-success-soft px-3 py-2 text-[13px] font-medium text-success">
           Kontrol kuyruğu kaydedildi.
         </p>
       )}

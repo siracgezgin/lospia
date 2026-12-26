@@ -20,6 +20,9 @@ import { Button, IconButton } from "@/components/ui/Button";
 import { TextArea, TextInput } from "@/components/ui/Field";
 import { ClampedText } from "@/components/ui/ClampedText";
 import { PersonAvatar } from "@/components/ui/PersonAvatar";
+import { IconTile } from "@/components/icons/IconTile";
+import { NoteGlyph } from "@/components/icons/glyphs";
+import { HUE } from "@/lib/design/hues";
 import type { WorkspaceNote, NoteColor } from "@/types";
 
 // ── Not renkleri — durum token'larından, az doygun ───────────────────────────
@@ -29,10 +32,10 @@ import type { WorkspaceNote, NoteColor } from "@/types";
 // "tamamlandı" içindir (semantics.ts: green → teal). Başlık her zaman ink;
 // renk kenarlık ve noktada yaşar, metni boyamaz.
 const NOTE_COLORS: Record<NoteColor, { bg: string; border: string; dot: string; label: string }> = {
-  yellow: { bg: "bg-hold/10",     border: "border-hold/35",       dot: "bg-hold",     label: "Sarı" },
-  blue:   { bg: "bg-info/10",     border: "border-info/35",       dot: "bg-info",     label: "Mavi" },
+  yellow: { bg: "bg-hold-soft",     border: "border-hold/35",       dot: "bg-hold",     label: "Sarı" },
+  blue:   { bg: "bg-info-soft",     border: "border-info/35",       dot: "bg-info",     label: "Mavi" },
   green:  { bg: "bg-brand-soft",  border: "border-brand-ring/70", dot: "bg-brand",    label: "Turkuaz" },
-  purple: { bg: "bg-approval/10", border: "border-approval/35",   dot: "bg-approval", label: "Mor" },
+  purple: { bg: "bg-approval-soft", border: "border-approval/35",   dot: "bg-approval", label: "Mor" },
 };
 
 const ALL_COLORS: NoteColor[] = ["yellow", "blue", "green", "purple"];
@@ -672,22 +675,16 @@ export function NotesColumn({
   return (
     <NoteAuthorsContext.Provider value={authorsById}>
     <NotePeopleContext.Provider value={people}>
-    <div className={cn("flex flex-col gap-2 shrink-0", mobile ? "w-full" : "w-[80vw] max-w-64 sm:w-64")}>
+    <div className={cn("flex shrink-0 flex-col gap-2", mobile ? "w-full" : "w-[80vw] max-w-64 rounded-card bg-surface-sunken px-2 pb-2 sm:w-64")}>
       {/* Header */}
-      {/* Başlık, görev sütunlarıyla BİREBİR aynı hizada.
-          Aslı Hanım (2026-08-24): "Bu başlıklarda kayma var gibi duruyor."
-          Sebep artı düğmesi değildi: bu sütunun başlığında bir ikon vardı ve
-          metni 21px sağa itiyordu; diğer dört başlık sütun kenarına bitişikti.
-          Sayaç da yalnız burada eksikti. İkon kaldırıldı, sayaç eklendi —
-          beş başlık aynı x'te başlıyor ve aynı biçimi taşıyor. */}
-      {/* Görev sütunlarıyla aynı eyebrow ölçüsü ve sayaç biçimi (12px). */}
-      <div className="sticky top-0 z-20 flex h-11 items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2">
-          <h3 className="truncate text-[12px] font-semibold uppercase tracking-[0.08em] text-muted">Notlar</h3>
-          <span className="inline-flex min-w-5 shrink-0 items-center justify-center rounded-full bg-surface-sunken px-1.5 py-0.5 text-[12px] font-semibold leading-none text-muted tabular-nums">
-            {optimisticNotes.length}
-          </span>
-        </div>
+      {/* Görev listeleriyle aynı başlık: simge kutusu, ad, sayaç — beş başlık
+          aynı yükseklikte ve aynı biçimde (Aslı Hanım, 2026-08-24: "bu
+          başlıklarda kayma var gibi duruyor"). Telefonda listenin adını üstteki
+          sekme söyler. */}
+      <div className={cn("sticky top-0 z-20 -mx-2 flex h-12 items-center gap-2 rounded-t-card bg-surface-sunken px-3", mobile && "hidden")}>
+        <IconTile icon={NoteGlyph} hex={HUE.gold} size="sm" />
+        <h3 className="truncate text-[14.5px] font-semibold tracking-tight text-ink">Notlar</h3>
+        <span className="text-[13px] font-medium tabular-nums text-subtle">{optimisticNotes.length}</span>
       </div>
 
       {/* Hata satırı — sütunun içinde, kapatılabilir. Sunucu bir işlemi
@@ -695,7 +692,7 @@ export function NotesColumn({
       {error && (
         <div
           role="alert"
-          className="anim-fade flex items-start gap-2 rounded-card border border-danger/30 bg-danger/10 px-2.5 py-2 text-[12.5px] leading-snug text-danger"
+          className="anim-fade flex items-start gap-2 rounded-card border border-danger/30 bg-danger-soft px-2.5 py-2 text-[12.5px] leading-snug text-danger"
         >
           <span className="min-w-0 flex-1 break-words">{error}</span>
           <button
@@ -713,7 +710,7 @@ export function NotesColumn({
       {/* Haftanın Not Akışı — primary content */}
       {feed && (
         <div className="flex flex-col gap-1.5">
-          <p className="px-1 text-[12px] font-semibold uppercase tracking-[0.08em] text-subtle">
+          <p className="px-1 text-[12.5px] font-semibold text-subtle">
             {feedLabel}
           </p>
           {feed}
@@ -723,7 +720,7 @@ export function NotesColumn({
       {/* Pano notları (sticky quick notes) — secondary section. Sayaç yalnız
           üstteki sütun başlığında: aynı sayı iki kez yazılıyordu. */}
       <div className="mt-1 flex items-center justify-between px-1">
-        <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-subtle">Pano notları</p>
+        <p className="text-[12.5px] font-semibold text-subtle">Pano notları</p>
         {!readOnly && (
           <IconButton
             size="sm"

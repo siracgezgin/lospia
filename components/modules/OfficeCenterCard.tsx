@@ -1,11 +1,13 @@
 import Link from "next/link";
-import type { LucideIcon } from "lucide-react";
+import { IconTile } from "@/components/icons/IconTile";
+import type { AppIcon } from "@/components/icons/glyphs";
 
 interface Props {
   title: string;
   description: string;
   href: string;
-  icon: LucideIcon;
+  icon: AppIcon;
+  hex: string;
 }
 
 /**
@@ -21,7 +23,7 @@ interface Props {
  * kartın tıklanabilir olduğunu ışık söyler. Başlığın markaya dönmesi kendi
  * öğesinde tanımlıdır (kartın geçişiyle karışmasın diye).
  */
-export function OfficeCenterCard({ title, description, href, icon: Icon }: Props) {
+export function OfficeCenterCard({ title, description, href, icon, hex }: Props) {
   return (
     <Link
       href={href}
@@ -31,11 +33,9 @@ export function OfficeCenterCard({ title, description, href, icon: Icon }: Props
          gezinen bir öğeyi duran bir panel gibi gösteriyordu. Kaldırma
          TileGrid'inkiyle birebir aynı (-1px, 180ms) ki iki ızgara aynı
          hareketi öğretsin. */
-      className="group flex gap-3.5 rounded-card border border-hairline bg-surface p-4 shadow-card transition-[transform,box-shadow,border-color] duration-[180ms] ease-standard hover:-translate-y-px hover:border-line-strong hover:shadow-card-hover active:translate-y-0 active:shadow-card focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring focus-visible:ring-offset-2"
+      className="group flex gap-3.5 rounded-card border border-hairline bg-surface p-4 shadow-card transition-[transform,box-shadow,border-color] duration-[180ms] ease-standard hover:-translate-y-px hover:border-line hover:shadow-card-hover active:translate-y-0 active:shadow-card focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring focus-visible:ring-offset-2"
     >
-      <div className="grid h-10 w-10 shrink-0 place-items-center rounded-control bg-brand-soft text-brand">
-        <Icon size={18} aria-hidden />
-      </div>
+      <IconTile icon={icon} hex={hex} size="lg" />
       <div className="min-w-0">
         <h3 className="text-[14px] font-semibold tracking-tight leading-snug text-ink transition-colors duration-150 ease-standard group-hover:text-brand">
           {title}

@@ -68,7 +68,7 @@ export function SendToManufacturer({ sheetId, defaultEmail, manufacturerName, co
       </span>
 
       {sentTo && (
-        <span role="status" className="anim-fade-down inline-flex h-9 items-center gap-1.5 rounded-control border border-success/30 bg-success/10 px-2.5 text-[12.5px] font-medium text-ink">
+        <span role="status" className="anim-fade-down inline-flex h-9 items-center gap-1.5 rounded-control border border-success/30 bg-success-soft px-2.5 text-[12.5px] font-medium text-ink">
           <CheckCircle2 size={14} className="text-success" aria-hidden /> {sentTo} adresine gönderildi
         </span>
       )}
@@ -91,7 +91,7 @@ export function SendToManufacturer({ sheetId, defaultEmail, manufacturerName, co
         >
         <div className="space-y-3">
             {error && (
-              <p role="alert" className="anim-fade-down rounded-control border border-danger/30 bg-danger/10 px-3 py-2 text-[13px] font-medium text-danger">
+              <p role="alert" className="anim-fade-down rounded-control border border-danger/30 bg-danger-soft px-3 py-2 text-[13px] font-medium text-danger">
                 {error}
               </p>
             )}

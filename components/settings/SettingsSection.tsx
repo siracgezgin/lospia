@@ -1,3 +1,6 @@
+import { IconTile } from "@/components/icons/IconTile";
+import type { AppIcon } from "@/components/icons/glyphs";
+
 /**
  * Ayarlar bölümü — TEK yüzey biçimi.
  *
@@ -15,9 +18,12 @@
  * ince çizgiyle, açılır formlar yumuşak dolguyla ayrılır.
  */
 export function SettingsSection({
-  title, description, aside, children,
+  title, icon, hex, description, aside, children,
 }: {
   title: string;
+  /** Bölümün simgesi — Ayarlar uzun bir sayfa; göz bölümü simgeden bulur. */
+  icon: AppIcon;
+  hex: string;
   description?: string;
   aside?: React.ReactNode;
   children: React.ReactNode;
@@ -27,8 +33,9 @@ export function SettingsSection({
       {/* SARMALAMAZ: `flex-wrap` ile sayaç dar kolonda alt satıra düşüp sola
           yapışıyordu. Metin bloğu daralır (min-w-0 flex-1), sayaç sağda kalır. */}
       <div className="mb-4 flex items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
-          <h2 className="text-[15px] font-semibold tracking-tight text-ink">{title}</h2>
+        <IconTile icon={icon} hex={hex} className="size-9 rounded-[11px]" />
+        <div className="min-w-0 flex-1 self-center">
+          <h2 className="text-[16px] font-semibold tracking-tight text-ink">{title}</h2>
           {/* GENİŞLİK KAPAĞI YOK: `max-w-prose` (65ch ≈ 520px) açıklamayı kartın
               yarısı kadar bir yere sıkıştırıyordu; tek satıra rahat sığan cümle
               ikinci satıra düşüyordu (Sıraç, 2026-09-06). Tam genişlik kuralı —

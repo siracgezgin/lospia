@@ -22,14 +22,16 @@
  * artık menünün altında, ayraçla ayrılmış tek bir kapı.
  */
 
-import type { LucideIcon } from "lucide-react";
-import { Home, LayoutGrid } from "lucide-react";
+import { GridGlyph, HomeGlyph, type AppIcon } from "@/components/icons/glyphs";
+import { HUE } from "@/lib/design/hues";
 import { getModuleEntry, MODULE_GROUP_TITLES } from "@/lib/modules/registry";
 
 export interface NavLink {
   href: string;
   label: string;
-  icon: LucideIcon;
+  icon: AppIcon;
+  /** Simge kutusunun rengi (bkz. components/icons/IconTile). */
+  hex: string;
   /** true → yalnız owner/admin görür (veri düzeyinde de kapalı ekranlar). */
   adminOnly: boolean;
 }
@@ -42,7 +44,7 @@ export interface NavSection {
 /** Registry kaydını gezinme satırına çevirir — isim/ikon/erişim TEK kaynaktan. */
 function link(key: string): NavLink {
   const m = getModuleEntry(key);
-  return { href: m.href, label: m.title, icon: m.icon, adminOnly: m.access === "admin" };
+  return { href: m.href, label: m.title, icon: m.icon, hex: m.hex, adminOnly: m.access === "admin" };
 }
 
 export const NAV_SECTIONS: NavSection[] = [
@@ -51,8 +53,11 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       // Ana Sayfa registry'de yoktur: hub'ın kendisi de oraya bağlı, dizinde
       // ikinci kez kart açmak "her şey her yerde"nin ta kendisi olurdu.
-      { href: "/home", label: "Home Page", icon: Home, adminOnly: false },
+      { href: "/home", label: "Home Page", icon: HomeGlyph, hex: HUE.brand, adminOnly: false },
       link("planning"),
+      /* Annual Plan (Sıraç, 26.12.2026: "sol menüde bir başlık açar mısın")
+         — Calendar'ın hemen altında: ikisi de takvim, biri hafta biri yıl. */
+      link("annual-plan"),
       /* ORDER REVIEW MENÜDEN KALKTI (Aslı Hanım, 06.11.2026): "Buradan order
          review kalkıyor, Collection'ın içine giriyor." Ürünün değerlendirmesi
          artık föyündeki "Toplantı notları" sekmesinde. */
@@ -92,7 +97,8 @@ export const NAV_SECTIONS: NavSection[] = [
 export const NAV_DIRECTORY: NavLink = {
   href: "/modules",
   label: "Operation Modules",
-  icon: LayoutGrid,
+  icon: GridGlyph,
+  hex: HUE.gray,
   adminOnly: false,
 };
 

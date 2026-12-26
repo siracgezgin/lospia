@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils/cn";
 import { inkOnSolid, personStyles } from "@/lib/design/person-colors";
+import { HUE } from "@/lib/design/hues";
+import { IconTile } from "@/components/icons/IconTile";
+import type { AppIcon } from "@/components/icons/glyphs";
 
 /**
  * KUTUCUK IZGARASI — uygulamanın TEK giriş deseni.
@@ -17,11 +19,12 @@ import { inkOnSolid, personStyles } from "@/lib/design/person-colors";
  *    kategoriye tıklayınca… solda ayrı bir tasarım yapma."
  *   "Aşağıdan böyle muhasebeci gibi şey seçtirip girdirmeyelim."
  *
- * Referans Pano'nun kişi kartıdır (components/board/PeopleGrid.tsx): üstte
- * kimlik rengi şeridi, ortada büyük yuvarlak görsel, altında isim ve tek
- * satırlık alt bilgi. Koleksiyon kategorileri, Documents klasörleri ve AF
- * Teamwork bölümleri aynı karttan çizilir — kullanıcı her modülde AYNI hareketi
- * öğrenir.
+ * Referans Pano'nun kişi kartıdır (components/board/PeopleGrid.tsx): kimlik
+ * renginde yumuşak zemin, ortada büyük görsel, altında isim ve tek satırlık alt
+ * bilgi. KİŞİ YUVARLAK, NESNE KÖŞELİ: insan daire içinde fotoğraf ya da baş
+ * harf, kategori ve tür dolu renkli simge kutusudur (components/icons/IconTile).
+ * Koleksiyon kategorileri, Documents klasörleri ve AF Teamwork bölümleri aynı
+ * karttan çizilir — kullanıcı her modülde AYNI hareketi öğrenir.
  *
  * KART ÜZERİNDE PUANLAYAN SAYI YOKTUR (CLAUDE.md sadelik kuralı). `meta` yalnız
  * listeyi TARİF eden bilgi içindir ("12 ürün", "4 klasör") — kişi ya da iş
@@ -44,8 +47,9 @@ export interface TileProps {
   /** Kişi kartı için baş harfler (SG). Fotoğraf yoksa ikon yerine bu gelir —
    *  sembol kimseyi tanıtmıyor (bkz. PeopleGrid notu). */
   initials?: string;
-  icon?: LucideIcon;
-  /** Kimlik rengi (hex). Verilmezse nötr yüzey. */
+  /** Kategori / tür simgesi — components/icons/glyphs setinden. */
+  icon?: AppIcon;
+  /** Kimlik rengi (hex). Verilmezse beyaz yüzey, simge marka renginde. */
   colorHex?: string;
   /** Sağ üst köşe — durum damgası gibi tek işaret. */
   badge?: ReactNode;
@@ -82,47 +86,35 @@ export function Tile({
 
   const inner = (
     <>
-      {/* Kimlik çubuğu — cn() DIŞINDA satır içi renk: tailwind-merge kenarlık
-          renklerini yutuyor (proje kuralı). */}
-      {/* Kimlik çubuğu yalnız DİKEY kartta; yatay kutuda ikonun rengi zaten
-          türü söylüyor, üstte bir şerit gürültü oluyordu. */}
-      {/* Kimlik şeridi yalnız BÜYÜK dikey kartta. Kompakt kartta renk avatarın
-          halkasında yaşar: 84px'lik bir kutuda üstte bir şerit kartın onda
-          birini yiyordu ve kart "etiketli" duruyordu (2026-08-29: "daha küçük,
-          minimal olsun, hepsi yuvarlak olabilir"). */}
-      {st && !row && !compact && (
-        <span
-          aria-hidden
-          className="absolute inset-x-0 top-0 h-1.5"
-          style={{ backgroundColor: st.hex }}
-        />
-      )}
       {badge && <span className={cn("absolute right-1.5 z-[2]", compact ? "top-2" : "top-3")}>{badge}</span>}
 
       <span className="relative shrink-0">
+      {Icon && !photoUrl && !initials ? (
+        /* NESNE: dolu renkli köşeli kutu + beyaz simge (26.12.2026). İnce
+           çizgili ikon beyaz bir diskin ortasında kayboluyordu; CRM'de on iki
+           kutu birbirinden yalnız soluk zemin tonuyla ayrılıyordu. */
+        <IconTile icon={Icon} hex={colorHex ?? HUE.brand} size={row ? "md" : compact ? "md" : "xl"} />
+      ) : (
       <span
         className={cn(
           "grid shrink-0 place-items-center overflow-hidden",
-          row ? "size-9 rounded-lg" : "rounded-full ring-2",
-          !row && (compact ? "ring-[color:var(--tile-ring)]" : "ring-white/70"),
+          row ? "size-9 rounded-lg" : "rounded-full",
+          !row && compact && "ring-2 ring-[color:var(--tile-ring)]",
+          /* Büyük kartta yuvarlak BEYAZ bir çerçeveyle zeminden ayrılır —
+             fotoğrafta ince beyaz pasparta. */
+          !row && !compact && "ring-4 ring-white shadow-[0_1px_3px_rgba(16,23,28,0.10)]",
           /* Telefonda bir kademe küçük: 375px ekranda iki sütun × 96px ikon
              kartı taşırıyor, başlık iki satıra sarıyordu. */
           !row && (compact ? "size-9 sm:size-10" : "size-16 sm:size-24"),
-          !st && "bg-surface-sunken text-muted",
+          !st && "bg-[color-mix(in_oklab,var(--brand)_9%,white)] text-brand",
         )}
-        /* KİŞİ ile KATEGORİ farklı boyanır — ama kişi HER YERDE aynı boyanır.
+        /* KİŞİ her yerde AYNI boyanır: dolu renk + okunur baş harf.
            Sıraç (2026-08-30): "Uyumsuzluktan nefret ederim, her yerde aynı
-           mantıkla olmalı." Baş harfli kart (yani KİŞİ) burada soluk zemin +
-           renkli yazıyla çiziliyordu; oysa takvimdeki, listedeki ve başlıktaki
-           aynı kişi DOLU renk + beyaz yazıyla görünüyor (PersonAvatar). Aynı
-           insan iki ayrı görünüşe sahipti. Kişi artık her yerde PersonAvatar
-           ile aynı: dolu renk, beyaz baş harf. İkonlu kart (kategori, klasör)
-           eski soluk zeminini korur — o bir kişi değil. */
+           mantıkla olmalı." Takvimdeki, listedeki ve başlıktaki kişi
+           (PersonAvatar) ile bu kart aynı insanı aynı renkte gösterir. */
         style={
           st
-            ? initials && !photoUrl
-              ? { backgroundColor: st.hex, color: inkOnSolid(st.hex), ["--tile-ring" as string]: st.hex + "59" }
-              : { backgroundColor: st.hex + "1A", color: st.hex, ["--tile-ring" as string]: st.hex + "59" }
+            ? { backgroundColor: initials && !photoUrl ? st.hex : st.hex + "1A", color: inkOnSolid(st.hex), ["--tile-ring" as string]: st.hex + "59" }
             : undefined
         }
       >
@@ -137,10 +129,9 @@ export function Tile({
           <span className={cn("font-semibold tracking-tight", compact ? "text-[13px]" : "text-[28px]")}>
             {initials}
           </span>
-        ) : Icon ? (
-          <Icon size={row ? 17 : compact ? 16 : 30} strokeWidth={row ? 1.9 : 1.6} className={cn(!row && !compact && "sm:size-[34px]")} />
         ) : null}
       </span>
+      )}
       {iconBadge && (
         <span className="absolute -bottom-1 -right-1 grid place-items-center rounded-full bg-surface p-0.5 shadow-sm ring-1 ring-line">
           {iconBadge}
@@ -197,8 +188,9 @@ export function Tile({
       "transition-[transform,box-shadow,border-color,color] duration-[180ms] ease-standard hover:-translate-y-px hover:shadow-card-hover active:translate-y-0 active:shadow-card",
     "focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring focus-visible:ring-offset-2",
     // Kimlik rengi taşıyan kutucukta kenarın rengi bilgidir; hover onu değiştirmez.
-    !st && "border-line",
-    !st && interactive && "hover:border-line-strong",
+    !st && "border-hairline",
+    /* Koyu gri kenar "seçildi" gibi okunuyordu; hover'ı gölge anlatır. */
+    !st && interactive && "hover:border-line",
     active && "ring-2 ring-brand-ring",
   );
   const style = st ? { ...st.border, ...st.soft } : undefined;

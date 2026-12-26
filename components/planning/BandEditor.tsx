@@ -102,11 +102,11 @@ export function BandEditor({
         placeholder="Şerit adı"
         aria-label="Şerit adı"
         autoFocus
-        className="h-8 min-w-32 flex-1 px-2.5 text-[12.5px] font-semibold uppercase tracking-wide"
+        className="h-8 min-w-32 flex-1 px-2.5 text-[12.5px] font-semibold"
       />
 
       <label className="inline-flex items-center gap-1.5">
-        <span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-subtle">{HOME_LABEL}</span>
+        <span className="text-[12.5px] font-semibold text-subtle">{HOME_LABEL}</span>
         <TextInput
           type="time"
           value={slot}
@@ -166,7 +166,7 @@ export function BandEditor({
       </span>
 
       {error && (
-        <p role="alert" className="basis-full rounded-control border border-danger/30 bg-danger/10 px-2.5 py-1.5 text-[12px] font-medium text-danger">
+        <p role="alert" className="basis-full rounded-control border border-danger/30 bg-danger-soft px-2.5 py-1.5 text-[12px] font-medium text-danger">
           {error}
         </p>
       )}
@@ -175,14 +175,14 @@ export function BandEditor({
           şeridin kendisini kaydırmaktı. Kaydet'e ilk basışta bu satır çıkar,
           ikinci basışta uygulanır. */}
       {!error && confirmSlot && (
-        <p className="basis-full rounded-control border border-warning/40 bg-warning/10 px-2.5 py-1.5 text-[12px] font-medium text-ink">
+        <p className="basis-full rounded-control border border-warning/40 bg-warning-soft px-2.5 py-1.5 text-[12px] font-medium text-ink">
           {normalizeSlot(band.slot)} → {normalizeSlot(slot)}: bu şerit <b className="font-semibold">bütün haftalarda</b> yeni
           saate geçer ve bugünden itibaren o saatteki toplantılar da birlikte taşınır.
           Geçmiş haftalara dokunulmaz. Onaylamak için Kaydet&apos;e bir daha basın.
         </p>
       )}
       {!error && !confirmSlot && duplicateSlot && (
-        <p className="basis-full rounded-control border border-warning/40 bg-warning/10 px-2.5 py-1.5 text-[12px] font-medium text-ink">
+        <p className="basis-full rounded-control border border-warning/40 bg-warning-soft px-2.5 py-1.5 text-[12px] font-medium text-ink">
           {normalizeSlot(slot)} saatinde zaten bir şerit var — ızgarada iki ayrı satır olarak görünürler.
         </p>
       )}

@@ -55,7 +55,7 @@ export function SettingsTabs({ children }: { children: React.ReactNode }) {
                 className={cn(
                   "inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-control px-3 text-[13.5px] font-medium",
                   "transition-colors duration-150 ease-standard",
-                  on ? "bg-ink text-white" : "text-muted hover:bg-surface-muted hover:text-ink",
+                  on ? "bg-brand-soft font-semibold text-brand-strong" : "text-muted hover:bg-surface hover:text-ink",
                 )}
               >
                 {t.props.label}
@@ -63,7 +63,7 @@ export function SettingsTabs({ children }: { children: React.ReactNode }) {
                   <span
                     className={cn(
                       "rounded-full px-1.5 text-[12px] tabular-nums",
-                      on ? "bg-white/20 text-white" : "bg-surface-sunken text-subtle",
+                      on ? "bg-surface/70 text-brand-strong" : "bg-surface-sunken text-subtle",
                     )}
                   >
                     {t.props.count}

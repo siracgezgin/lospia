@@ -58,8 +58,8 @@ interface Props {
 /* Dikey çizgi yok; yalnız elle girilen kalemler ile HESAPLANAN sütunlar
    arasında tek ince ayırıcı. */
 const groupSep = "border-l border-hairline";
-const thSticky = "sticky top-0 z-10 border-b border-line-strong bg-surface py-2.5 align-bottom";
-const tfSticky = "sticky bottom-0 z-10 border-t border-line-strong bg-surface-muted px-2 py-2";
+const thSticky = "sticky top-0 z-10 border-b border-line bg-surface py-2.5 align-bottom";
+const tfSticky = "sticky bottom-0 z-10 border-t border-line bg-surface-muted px-2 py-2";
 
 /* TABLO EKRAN SONUNA KADAR ESNEMEZ. `w-full` geniş monitörde on beş sütunu
    boydan boya geriyor ve sayı sütunları birbirinden kopuyordu; genişlik artık
@@ -431,7 +431,7 @@ export function CostBreakdownTable({ rows, seasons = [], bomBySheet = {} }: Prop
 
       {/* Kaydetme hatası — tek cümle, ham veritabanı mesajı yok. */}
       {saveError && (
-        <p role="alert" className="anim-fade-down mb-3 rounded-control border border-danger/30 bg-danger/10 px-3 py-2 text-[13.5px] font-medium text-danger">
+        <p role="alert" className="anim-fade-down mb-3 rounded-control border border-danger/30 bg-danger-soft px-3 py-2 text-[13.5px] font-medium text-danger">
           {saveError}
         </p>
       )}
@@ -457,7 +457,7 @@ export function CostBreakdownTable({ rows, seasons = [], bomBySheet = {} }: Prop
           <div className="max-h-[70vh] overflow-auto">
             <table className="w-full min-w-[1040px] border-separate border-spacing-0 text-sm">
               <thead>
-                <tr className="text-[12px] font-semibold uppercase tracking-[0.06em] text-muted">
+                <tr className="text-[12.5px] font-semibold text-muted">
                   {/* ÜRÜN sütunu yatayda da SABİT: telefonda sekiz maliyet
                       kalemi arasında kaydırırken hangi ürünün satırında
                       olduğunuz görünür kalsın. */}

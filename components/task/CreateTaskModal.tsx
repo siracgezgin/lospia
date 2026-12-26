@@ -473,18 +473,18 @@ export function CreateTaskModal({
         )}
 
         {workspaceIdMissing && (
-          <p className="text-[12.5px] text-warning bg-warning/10 border border-warning/30 rounded-control px-3 py-2">
+          <p className="text-[12.5px] text-warning bg-warning-soft border border-warning/30 rounded-control px-3 py-2">
             Çalışma alanı bilgisi yüklenemedi. Sayfayı yenileyin.
           </p>
         )}
 
         {error && (
-          <p role="alert" className="anim-fade-down text-[12.5px] text-danger bg-danger/10 border border-danger/20 rounded-control px-3 py-2">{error}</p>
+          <p role="alert" className="anim-fade-down text-[12.5px] text-danger bg-danger-soft border border-danger/20 rounded-control px-3 py-2">{error}</p>
         )}
 
         {/* Kırmızı DEĞİL sarı: iş kayboldu değil, yarım kaldı. */}
         {calendarWarning && (
-          <p role="alert" className="anim-fade-down text-[12.5px] text-warning bg-warning/10 border border-warning/30 rounded-control px-3 py-2">
+          <p role="alert" className="anim-fade-down text-[12.5px] text-warning bg-warning-soft border border-warning/30 rounded-control px-3 py-2">
             {calendarWarning}
           </p>
         )}

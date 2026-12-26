@@ -20,12 +20,12 @@ interface Props {
 /* Satır sonucu rozeti — üç ton, hepsi durum token'ından (yeşil yalnız
    "yeni eklenecek" için; "zaten var" uyarı, "hatalı" tehlike). */
 const VERDICT_STYLE: Record<CsvPreviewRow["verdict"], { label: string; cls: string }> = {
-  new:       { label: "Yeni",       cls: "bg-success/10 text-success border-success/25" },
-  duplicate: { label: "Zaten var",  cls: "bg-warning/10 text-warning border-warning/30" },
-  invalid:   { label: "Hatalı",     cls: "bg-danger/10 text-danger border-danger/25" },
+  new:       { label: "Yeni",       cls: "bg-success-soft text-success border-success/25" },
+  duplicate: { label: "Zaten var",  cls: "bg-warning-soft text-warning border-warning/30" },
+  invalid:   { label: "Hatalı",     cls: "bg-danger-soft text-danger border-danger/25" },
 };
 
-const TH = "text-left px-3 py-2 text-[12px] font-semibold uppercase tracking-[0.08em] text-subtle whitespace-nowrap";
+const TH = "text-left px-3 py-2 text-[12.5px] font-semibold text-subtle whitespace-nowrap";
 
 /* Sunucudan gelen hata bazen ham Postgres/İngilizce metindir. Kullanıcıya
    Türkçe, ne yapacağını söyleyen cümle gösterilir; teknik metin konsola düşer. */
@@ -124,7 +124,7 @@ export function CsvImportModal({ onClose }: Props) {
         {/* ── Result report (final step) ─────────────────────────────────── */}
         {result ? (
           <div className="anim-fade-up space-y-4">
-            <div className="rounded-card border border-success/25 bg-success/10 px-4 py-3 flex items-start gap-2.5">
+            <div className="rounded-card border border-success/25 bg-success-soft px-4 py-3 flex items-start gap-2.5">
               <CheckCircle2 size={18} className="text-success mt-0.5 shrink-0" aria-hidden />
               <div className="text-[13.5px] leading-relaxed text-ink space-y-0.5">
                 <p className="font-semibold">İçe aktarma tamamlandı.</p>
@@ -135,7 +135,7 @@ export function CsvImportModal({ onClose }: Props) {
               </div>
             </div>
             {result.errors.length > 0 && (
-              <div className="rounded-card border border-danger/25 bg-danger/10 px-4 py-3 space-y-1">
+              <div className="rounded-card border border-danger/25 bg-danger-soft px-4 py-3 space-y-1">
                 <p className="text-[12.5px] font-semibold text-danger-strong">{result.errors.length} satır eklenemedi:</p>
                 {result.errors.map((e, i) => (
                   <p key={i} className="text-[12.5px] text-danger">{e}</p>
@@ -176,7 +176,7 @@ export function CsvImportModal({ onClose }: Props) {
             </div>
 
             {error && (
-              <p role="alert" className="anim-fade-down text-[12.5px] text-danger bg-danger/10 border border-danger/20 rounded-control px-3 py-2">{error}</p>
+              <p role="alert" className="anim-fade-down text-[12.5px] text-danger bg-danger-soft border border-danger/20 rounded-control px-3 py-2">{error}</p>
             )}
 
             {/* ── Step 2: preview (dry-run) ──────────────────────────────── */}
@@ -185,20 +185,20 @@ export function CsvImportModal({ onClose }: Props) {
                 {/* Özet satırı: sayılar listeyi TARİF eder (kaç yeni / kaç mükerrer). */}
                 <div className="anim-fade-up flex items-center gap-2 flex-wrap text-[12px]">
                   {preview.format === "afr-af" && (
-                    <span className="px-2 py-1 rounded-full bg-info/10 border border-info/25 text-info font-medium">
+                    <span className="px-2 py-1 rounded-full bg-info-soft border border-info/25 text-info font-medium">
                       AFTeamWork formatı algılandı — KONU → başlık · HEDEF → departman · AKSİYON → teslim tarihi
                     </span>
                   )}
-                  <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-success/10 border border-success/25 text-success font-medium tabular-nums">
+                  <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-success-soft border border-success/25 text-success font-medium tabular-nums">
                     <CheckCircle2 size={12} aria-hidden /> {counts.new} yeni
                   </span>
                   {counts.duplicate > 0 && (
-                    <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-warning/10 border border-warning/30 text-warning font-medium tabular-nums">
+                    <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-warning-soft border border-warning/30 text-warning font-medium tabular-nums">
                       <CopyX size={12} aria-hidden /> {counts.duplicate} zaten var
                     </span>
                   )}
                   {counts.invalid > 0 && (
-                    <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-danger/10 border border-danger/25 text-danger font-medium tabular-nums">
+                    <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-danger-soft border border-danger/25 text-danger font-medium tabular-nums">
                       <AlertTriangle size={12} aria-hidden /> {counts.invalid} hatalı
                     </span>
                   )}
@@ -224,7 +224,7 @@ export function CsvImportModal({ onClose }: Props) {
                             key={row.rowNumber}
                             className={cn(
                               "align-top transition-colors duration-150",
-                              row.verdict === "invalid" ? "bg-danger/5 hover:bg-danger/10" : "hover:bg-surface-hover",
+                              row.verdict === "invalid" ? "bg-danger-soft hover:bg-danger/10" : "hover:bg-surface-hover",
                             )}
                           >
                             <td className="px-3 py-2 text-right text-subtle tabular-nums">{row.rowNumber}</td>

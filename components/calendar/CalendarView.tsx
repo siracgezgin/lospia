@@ -390,7 +390,7 @@ export function CalendarView({ tasks, workspaceId, profiles, contacts, departmen
           {/* Day-of-week headers */}
           <div className="grid shrink-0 grid-cols-7 border-b border-line bg-surface-muted/60">
             {["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"].map((d) => (
-              <div key={d} className="py-1.5 text-center text-[12px] font-semibold uppercase tracking-[0.08em] text-subtle">{d}</div>
+              <div key={d} className="py-1.5 text-center text-[12.5px] font-semibold text-subtle">{d}</div>
             ))}
           </div>
 
@@ -558,7 +558,7 @@ export function CalendarView({ tasks, workspaceId, profiles, contacts, departmen
           </div>
 
           {dateError && (
-            <p role="alert" className="anim-fade-down mx-3 mb-2 flex items-start gap-2 rounded-control border border-danger/30 bg-danger/10 px-2.5 py-2 text-[12.5px] font-medium text-danger">
+            <p role="alert" className="anim-fade-down mx-3 mb-2 flex items-start gap-2 rounded-control border border-danger/30 bg-danger-soft px-2.5 py-2 text-[12.5px] font-medium text-danger">
               <span className="min-w-0 flex-1">{dateError}</span>
               <button
                 type="button"

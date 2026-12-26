@@ -298,7 +298,7 @@ const secondaryBtnCls =
   "transition-[background-color,border-color,transform] duration-150 ease-standard hover:border-line-strong hover:bg-surface-muted active:scale-[0.98]";
 
 /** Bölüm eyebrow'u ve alan etiketi — föy boyunca TEK etiket dili. */
-const LABEL_CLS = "text-[12px] font-semibold uppercase tracking-[0.06em]";
+const LABEL_CLS = "text-[12.5px] font-semibold";
 
 /** Izgara hücresi girdisi (ölçü, beden, teslim, kalem): çerçevesiz, hücreyi
  *  doldurur; odakta içeri halka. Ortak TextInput'un üstüne yazılır ki metin
@@ -583,8 +583,8 @@ export function ProductionSheetEditor({ sheet, initialCategory = null, initialSu
         if (!el) return;
         el.scrollIntoView({ behavior: "smooth", block: "center" });
         el.querySelector<HTMLElement>("input, select, textarea, button")?.focus({ preventScroll: true });
-        el.classList.add("bg-warning/10", "ring-2", "ring-warning");
-        window.setTimeout(() => el.classList.remove("bg-warning/10", "ring-2", "ring-warning"), 1500);
+        el.classList.add("bg-warning-soft", "ring-2", "ring-warning");
+        window.setTimeout(() => el.classList.remove("bg-warning-soft", "ring-2", "ring-warning"), 1500);
       }),
     );
   }
@@ -1242,10 +1242,10 @@ export function ProductionSheetEditor({ sheet, initialCategory = null, initialSu
       </div>
 
       {error && (
-        <div role="alert" className="anim-fade-down mb-4 rounded-control border border-danger/30 bg-danger/10 px-3 py-2 text-[13.5px] font-medium text-danger">{error}</div>
+        <div role="alert" className="anim-fade-down mb-4 rounded-control border border-danger/30 bg-danger-soft px-3 py-2 text-[13.5px] font-medium text-danger">{error}</div>
       )}
       {imgError && (
-        <div role="alert" className="anim-fade-down mb-4 rounded-control border border-danger/30 bg-danger/10 px-3 py-2 text-[13.5px] font-medium text-danger">Görsel kaydedilemedi: {imgError}</div>
+        <div role="alert" className="anim-fade-down mb-4 rounded-control border border-danger/30 bg-danger-soft px-3 py-2 text-[13.5px] font-medium text-danger">Görsel kaydedilemedi: {imgError}</div>
       )}
 
       {/* ── Hazır mı? — eksiksizlik + Nisa konfirmasyonu ──────────────────
@@ -1269,7 +1269,7 @@ export function ProductionSheetEditor({ sheet, initialCategory = null, initialSu
           kendi eliyle işler. */}
       {portalNotes.length > 0 && (
         <section className="mb-3 rounded-card border border-brand-ring bg-brand-soft/40 p-4">
-          <h2 className="mb-2 text-[12px] font-semibold uppercase tracking-[0.08em] text-brand-strong">
+          <h2 className="mb-2 text-[12.5px] font-semibold text-brand-strong">
             Üreticiden gelen notlar
           </h2>
           <ul className="space-y-2.5">

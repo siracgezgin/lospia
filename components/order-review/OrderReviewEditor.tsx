@@ -208,7 +208,7 @@ export function OrderReviewEditor({
       </div>
 
       {warnings.length > 0 && (
-        <div role="status" className="anim-fade-down mb-3 flex items-start gap-2 rounded-control border border-warning/30 bg-warning/10 px-3 py-2 text-[13.5px] text-ink">
+        <div role="status" className="anim-fade-down mb-3 flex items-start gap-2 rounded-control border border-warning/30 bg-warning-soft px-3 py-2 text-[13.5px] text-ink">
           <ul className="min-w-0 flex-1 list-disc space-y-0.5 pl-4">
             {warnings.map((w) => <li key={w}>{w}</li>)}
           </ul>
@@ -218,7 +218,7 @@ export function OrderReviewEditor({
         </div>
       )}
       {error && (
-        <p role="alert" className="anim-fade-down mb-3 rounded-control border border-danger/30 bg-danger/10 px-3 py-2 text-[13.5px] font-medium text-danger">
+        <p role="alert" className="anim-fade-down mb-3 rounded-control border border-danger/30 bg-danger-soft px-3 py-2 text-[13.5px] font-medium text-danger">
           {error}
         </p>
       )}

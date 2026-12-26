@@ -1,7 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronRight, Globe, Layers, Store, Warehouse } from "lucide-react";
+import { ChevronRight } from "lucide-react";
+import { GlobeGlyph, LayersGlyph, StoreGlyph, WarehouseGlyph } from "@/components/icons/glyphs";
+import { IconTile } from "@/components/icons/IconTile";
+import { HUE } from "@/lib/design/hues";
 import { Tile, TileGrid } from "@/components/ui/TileGrid";
 import { useLiveRefresh } from "@/components/stock/useLiveRefresh";
 import { SiteSync } from "@/components/stock/SiteSync";
@@ -16,7 +19,9 @@ import type { StockLevel, StockLocation } from "@/lib/stock/model";
  * 17.11.2026: "sanki 4 ayrı yer gibi algılanıyor, diğerleriyle aynı gibi").
  * Yerlerin ALTINDA, onlardan ayrı biçimde tek bir satır olarak durur.
  */
-const ICON = { store: Store, online: Globe, warehouse: Warehouse } as const;
+const ICON = { store: StoreGlyph, online: GlobeGlyph, warehouse: WarehouseGlyph } as const;
+/** Her yer kendi renginde — İstanbul ile Çeşme aynı mağaza simgesini taşır. */
+const PLACE_HUES = [HUE.blue, HUE.orange, HUE.violet, HUE.teal, HUE.magenta];
 
 export function StockHome({ locations, levels, canEdit }: { locations: StockLocation[]; levels: StockLevel[]; canEdit: boolean }) {
   useLiveRefresh();
@@ -32,18 +37,16 @@ export function StockHome({ locations, levels, canEdit }: { locations: StockLoca
     <div className="anim-fade">
       {canEdit && <SiteSync />}
       <TileGrid>
-        {locations.map((l) => (
-          <Tile key={l.id} href={`/stock?l=${l.id}`} title={l.name} meta={meta(productsAt(l.id))} icon={ICON[l.kind] ?? Store} />
+        {locations.map((l, i) => (
+          <Tile key={l.id} href={`/stock?l=${l.id}`} title={l.name} meta={meta(productsAt(l.id))} icon={ICON[l.kind] ?? StoreGlyph} colorHex={PLACE_HUES[i % PLACE_HUES.length]} />
         ))}
       </TileGrid>
 
       <Link
         href="/stock?l=all"
-        className="group mt-5 flex items-center gap-3 rounded-card border border-dashed border-line-strong px-4 py-3.5 transition-all hover:border-ink hover:bg-surface"
+        className="group mt-5 flex items-center gap-3 rounded-card border border-hairline bg-surface px-4 py-3.5 shadow-card transition-shadow duration-150 hover:shadow-card-hover"
       >
-        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-surface-sunken text-muted">
-          <Layers size={18} aria-hidden />
-        </span>
+        <IconTile icon={LayersGlyph} hex={HUE.green} size="lg" />
         <span className="min-w-0 flex-1">
           <span className="block text-[14.5px] font-semibold text-ink">Tüm yerlerin toplamı</span>
           <span className="block text-[12.5px] tabular-nums text-muted">

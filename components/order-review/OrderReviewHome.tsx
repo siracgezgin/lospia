@@ -1,8 +1,10 @@
 "use client";
 
-import { ClipboardCheck, MessageSquareText } from "lucide-react";
+import { MessageSquareText } from "lucide-react";
 import { formatDateTr } from "@/lib/order-review/model";
 import { Tile, TileGrid } from "@/components/ui/TileGrid";
+import { ClipboardGlyph } from "@/components/icons/glyphs";
+import { HUE } from "@/lib/design/hues";
 import { CollectionTabs } from "@/components/collection/PaymentTable";
 import { SeasonSwitch, type SwitchSeason } from "@/components/collection/SeasonSwitch";
 
@@ -64,7 +66,8 @@ export function OrderReviewHome({
                 formatDateTr(t.reviewDate),
               ].filter(Boolean).join(" · ")}
               photoUrl={t.coverUrl}
-              icon={ClipboardCheck}
+              icon={ClipboardGlyph}
+              colorHex={t.coverUrl ? undefined : HUE.gold}
             />
           ))}
         </TileGrid>

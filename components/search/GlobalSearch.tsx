@@ -1,14 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  Search, Loader2, ListChecks, CalendarRange, FolderOpen, Contact, Shirt, CornerDownLeft,
-} from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { Search, Loader2, CornerDownLeft } from "lucide-react";
+import { CheckGlyph, type AppIcon } from "@/components/icons/glyphs";
+import { IconTile } from "@/components/icons/IconTile";
+import { HUE } from "@/lib/design/hues";
+import { getModuleEntry } from "@/lib/modules/registry";
 import { Overlay } from "@/components/ui/Overlay";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { cn } from "@/lib/utils/cn";
+import { useKeyLabel } from "@/lib/utils/use-key-label";
 import { globalSearch, type SearchGroup, type SearchHit, type SearchKind } from "@/lib/actions/search";
 
 /**
@@ -38,32 +40,18 @@ const MIN_CHARS = 2;
  *  `groups !== seenGroups` karşılaştırması referansa bakıyor). */
 const NO_GROUPS: SearchGroup[] = [];
 
-const KIND_ICON: Record<SearchKind, LucideIcon> = {
-  // İkonlar modül dizinindekilerle aynı: aynı şey her yerde aynı görünür.
-  task: ListChecks,
-  topic: CalendarRange,
-  teamwork: FolderOpen,
-  contact: Contact,
-  production: Shirt,
+/* Simge ve renk modül dizininden gelir: aynı şey her yerde aynı görünür. */
+const KIND_ICON: Record<SearchKind, { icon: AppIcon; hex: string }> = {
+  task: { icon: CheckGlyph, hex: HUE.teal },
+  topic: getModuleEntry("planning"),
+  teamwork: getModuleEntry("documents"),
+  contact: getModuleEntry("crm"),
+  production: getModuleEntry("collection"),
 };
-
-/* Kısayol etiketi platforma göre (⌘K / Ctrl+K). Sunucu anlık görüntüsü "Mac
-   değil" der; hidrasyondan sonra doğrusuna geçer — useSyncExternalStore bu
-   farkı React'in bildiği biçimde yönetir, elle `useEffect` ile yapınca
-   hidrasyon uyarısı çıkıyor (bkz. Overlay/useMounted deseni). */
-const noopSubscribe = () => () => {};
-function useIsMac() {
-  return useSyncExternalStore(
-    noopSubscribe,
-    () => /Mac|iPhone|iPad|iPod/i.test(navigator.userAgent),
-    () => false,
-  );
-}
 
 export function GlobalSearch() {
   const router = useRouter();
-  const isMac = useIsMac();
-  const shortcutLabel = isMac ? "⌘K" : "Ctrl+K";
+  const shortcutLabel = useKeyLabel()("K");
 
   const [open, setOpen] = useState(false);
   const [term, setTerm] = useState("");
@@ -257,14 +245,14 @@ export function GlobalSearch() {
              araya geçerli bir ARIA kabı gerekir; başlık metni grubun adı
              olarak zaten duyurulur, o yüzden görsel başlık aria-hidden. */
           <div key={group.kind} role="group" aria-label={group.label} className="pb-1">
-            <p aria-hidden className="px-4 pb-1 pt-2 text-[11.5px] font-semibold uppercase tracking-wide text-subtle">
+            <p aria-hidden className="px-4 pb-1 pt-2 text-[12.5px] font-semibold text-subtle">
               {group.label}
             </p>
             {group.items.map((hit) => {
               index++;
               const i = index;
               const active = i === activeIndex;
-              const Icon = KIND_ICON[hit.kind];
+              const kind = KIND_ICON[hit.kind];
               return (
                 <div
                   key={hit.key}
@@ -277,18 +265,13 @@ export function GlobalSearch() {
                   /* MENÜ SATIRI sözleşmesi: imleç (fare ya da ok tuşu) satırı
                      yalnız `surface-muted` ile işaretler. `brand-soft` bilerek
                      KULLANILMAZ — o zemin uygulamanın "seçili/aktif" rengidir;
-                     buradaki imleç kalıcı bir seçim değil, gezindiğin yerdir.
-                     İkon imleçle brand'e döner: satırın tek vurgu noktası o. */
+                     buradaki imleç kalıcı bir seçim değil, gezindiğin yerdir. */
                   className={cn(
                     "flex cursor-pointer items-center gap-3 px-4 py-2.5 transition-colors duration-150",
                     active ? "bg-surface-muted" : "bg-transparent",
                   )}
                 >
-                  <Icon
-                    size={15}
-                    className={cn("shrink-0 transition-colors duration-150", active ? "text-brand" : "text-subtle")}
-                    aria-hidden
-                  />
+                  <IconTile icon={kind.icon} hex={kind.hex} size="sm" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[13.5px] text-ink">{hit.title}</span>
                     {hit.subtitle && (

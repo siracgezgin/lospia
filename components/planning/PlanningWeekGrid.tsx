@@ -361,10 +361,10 @@ export function PlanningWeekGrid({
   const grid = (
     /* h-full: sayfa artık tam ekran (bkz. PlanningBoard) — sabit bir
        max-height yerine kalan yüksekliğin tamamı. */
-    <div className="hidden h-full overflow-auto overscroll-x-contain rounded-card border border-line-strong bg-surface lg:block">
+    <div className="hidden h-full overflow-auto overscroll-x-contain rounded-card border border-hairline bg-surface shadow-card lg:block">
       <div style={{ minWidth }}>
         {/* GÜN + TARİH TEK SATIRDA — dikey kaydırmada üstte kalır. */}
-        <div className="sticky top-0 z-20 border-b border-line-strong bg-surface-muted">
+        <div className="sticky top-0 z-20 border-b border-line bg-surface-muted">
           <div className="grid" style={{ gridTemplateColumns: cols }}>
             <HeadCell>Gün</HeadCell>
             {weekDays.map((iso, i) => (
@@ -373,7 +373,7 @@ export function PlanningWeekGrid({
                  anlaşılmıyor." Yedi sütunun biri yalnız bir tık açık maviydi;
                  göz onu ancak arayınca buluyordu. Artık üç sinyal birlikte
                  çalışıyor: DOLU marka zemini + beyaz yazı + üstte 3px'lik
-                 çubuk. Renk tek başına anlam taşımasın diye ayrıca "BUGÜN"
+                 çubuk. Renk tek başına anlam taşımasın diye ayrıca "Bugün"
                  yazar (ekran okuyucuya da `aria-current`). */
               <div
                 key={iso}
@@ -388,10 +388,10 @@ export function PlanningWeekGrid({
                   <span aria-hidden className="absolute inset-x-0 top-0 h-[3px] bg-brand-strong" />
                 )}
                 <span className={cn(
-                  "text-[12px] font-semibold uppercase tracking-[0.08em]",
+                  "text-[12.5px] font-semibold",
                   iso === todayIso ? "text-white/80" : "text-subtle",
                 )}>
-                  {iso === todayIso ? "BUGÜN" : WEEKDAY_SHORT_EN[i]}
+                  {iso === todayIso ? "Bugün" : WEEKDAY_SHORT_EN[i]}
                 </span>
                 <span className={cn(
                   "whitespace-nowrap text-[12.5px] font-semibold tabular-nums",
@@ -432,7 +432,7 @@ export function PlanningWeekGrid({
                            boyamak o rengi siler, opacity ile soldurmak da
                            yazıyı okunmaz yapıyordu. Izgaranın her yerinde
                            kullanılan ince mürekkep perdesi burada da geçerli. */
-                        className="sticky left-0 inline-flex min-h-[28px] items-center gap-1.5 px-3 py-1 text-[12px] font-semibold uppercase tracking-[0.1em] transition-colors duration-150 hover:bg-ink/[0.04]"
+                        className="sticky left-0 inline-flex min-h-[28px] items-center gap-1.5 px-3 py-1 text-[12.5px] font-semibold transition-colors duration-150 hover:bg-ink/[0.04]"
                       >
                         {band.label || "—"}
                         {/* Kalem HER ZAMAN görünür (soluk) — hover'a saklı işlev
@@ -440,7 +440,7 @@ export function PlanningWeekGrid({
                         <Pencil size={12} className="opacity-60" aria-hidden />
                       </button>
                     ) : (
-                      <span className="sticky left-0 inline-flex min-h-[28px] items-center px-3 py-1 text-[12px] font-semibold uppercase tracking-[0.1em]">
+                      <span className="sticky left-0 inline-flex min-h-[28px] items-center px-3 py-1 text-[12.5px] font-semibold">
                         {band.label || "—"}
                       </span>
                     )
@@ -468,7 +468,7 @@ export function PlanningWeekGrid({
               <button
                 type="button"
                 onClick={() => setEditingBand("new")}
-                className="sticky left-0 inline-flex min-h-[36px] items-center gap-1 px-3 py-1.5 text-[12px] font-semibold uppercase tracking-[0.08em] text-subtle transition-colors duration-150 hover:text-brand"
+                className="sticky left-0 inline-flex min-h-[36px] items-center gap-1 px-3 py-1.5 text-[12.5px] font-semibold text-subtle transition-colors duration-150 hover:text-brand"
               >
                 <Plus size={13} aria-hidden /> Saat ekle
               </button>
@@ -779,8 +779,8 @@ function TitleCell({
            İstek açık geldi: haftaya bakınca biten toplantı bir bakışta
            ayrılsın. Zemin de yeşile döndüğü için çizgi tek başına taşımıyor,
            renk ve tik ile birlikte üç sinyal aynı şeyi söylüyor. */
-        outcome === "done" && "bg-success/12",
-        outcome === "missed" && "bg-danger/8",
+        outcome === "done" && "bg-success-soft",
+        outcome === "missed" && "bg-danger-soft",
         /* Hover: Excel gibi İÇ ÇERÇEVE (bkz. cell-style.ts). Eski perde
            (%4 mürekkep) renkli hücrelerde neredeyse görünmüyordu; ızgarada
            göz zaten hücre sınırını takip ediyor, sinyali oraya koymak doğru. */
@@ -870,7 +870,7 @@ function TitleCell({
                 durumudur; ekran onu bir arıza gibi değil, çözülecek bir çakışma
                 gibi göstermeli. Uyarı satırı + ayraçlı satırlar bunu yapar;
                 her satır kendi kartını açar, fazlalık oradan silinir. */}
-            <span className="mb-0.5 flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-danger">
+            <span className="mb-0.5 flex items-center gap-1 text-[12.5px] font-semibold text-danger">
               <AlertTriangle size={11} className="shrink-0" aria-hidden />
               {cell.length} toplantı çakışıyor
             </span>
@@ -1011,8 +1011,8 @@ function TopicCell({
         // hangi sütunda olduğunu kaybetmesin. Zemin bilerek ÇOK açık:
         // hücrelerdeki metin ve kategori renkleri okunur kalmalı.
         isToday && "bg-brand-soft/40",
-        topicDone && "bg-success/10",
-        topicMissed && "bg-danger/8",
+        topicDone && "bg-success-soft",
+        topicMissed && "bg-danger-soft",
         isAdmin && CELL_INTERACTIVE,
         canDrag && "active:cursor-grabbing",
         isOver && CELL_DROP_TARGET,
@@ -1045,7 +1045,7 @@ function TopicCell({
 
 function HeadCell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="sticky left-0 z-10 border-r border-hairline bg-surface-muted px-2.5 py-1.5 text-[12px] font-semibold uppercase tracking-[0.08em] text-subtle">
+    <div className="sticky left-0 z-10 border-r border-hairline bg-surface-muted px-2.5 py-1.5 text-[12.5px] font-semibold text-subtle">
       {children}
     </div>
   );
@@ -1057,12 +1057,12 @@ function SlotLabel({ slot, refDay }: { slot: string; refDay: string }) {
   return (
     <div className="sticky left-0 z-10 border-r border-hairline bg-surface px-2.5 py-1.5">
       <span className="block text-[12.5px] font-semibold tabular-nums leading-tight text-ink">
-        <span className="mr-1 text-[12px] font-semibold uppercase tracking-[0.06em] text-subtle">{HOME_LABEL}</span>
+        <span className="mr-1 text-[12.5px] font-semibold text-subtle">{HOME_LABEL}</span>
         {slot}
       </span>
       {ist && (
         <span className="mt-0.5 block text-[12px] font-medium tabular-nums leading-tight text-subtle">
-          <span className="mr-1 uppercase tracking-[0.06em]">{AWAY_LABEL}</span>
+          <span className="mr-1">{AWAY_LABEL}</span>
           {ist}
         </span>
       )}

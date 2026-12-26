@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Boxes, CalendarRange, Hammer } from "lucide-react";
+import { BookGlyph, SpoolGlyph, SunGlyph } from "@/components/icons/glyphs";
+import { HUE } from "@/lib/design/hues";
 import { Tile, TileGrid } from "@/components/ui/TileGrid";
 
 /**
@@ -21,7 +22,7 @@ import { Tile, TileGrid } from "@/components/ui/TileGrid";
 
 const BOXES = [
   {
-    key: "sezon", label: "Sezonlar", icon: CalendarRange, hex: "#1e713d", unit: "sezon",
+    key: "sezon", label: "Sezonlar", icon: SunGlyph, hex: HUE.orange, unit: "sezon",
     hint: "Koleksiyonun zaman bağlamı",
   },
   {
@@ -30,11 +31,11 @@ const BOXES = [
        üretici bilgileri, cep telefonları, adresleri, e-mailleri."
        Defter zaten buradaydı ama adı yalnız "Üreticiler"di; kalıpçı ve
        nakışçı da aynı yerde tutulduğu için ad onları dışarıda bırakıyordu. */
-    key: "usta", label: "Fihrist", icon: Hammer, hex: "#465610", unit: "kayıt",
+    key: "usta", label: "Fihrist", icon: BookGlyph, hex: HUE.green, unit: "kayıt",
     hint: "Föydeki üretici ve ödeme tablosu",
   },
   {
-    key: "hammadde", label: "Hammadde", icon: Boxes, hex: "#1f63cb", unit: "malzeme",
+    key: "hammadde", label: "Hammadde", icon: SpoolGlyph, hex: HUE.blue, unit: "malzeme",
     hint: "Reçete ve maliyetin kaynağı",
   },
 ] as const;

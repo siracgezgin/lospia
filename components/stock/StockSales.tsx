@@ -46,7 +46,7 @@ export function StockSales({
             aria-current={period === p.key ? "page" : undefined}
             className={cn(
               "inline-flex h-9 items-center rounded-full border px-3.5 text-[13px] font-medium transition-all",
-              period === p.key ? "border-ink bg-ink text-white" : "border-line-strong text-ink hover:bg-surface-hover",
+              period === p.key ? "border-brand/40 bg-brand-soft text-brand-strong" : "border-line text-ink hover:bg-surface-hover",
             )}
           >
             {p.label}
@@ -66,7 +66,7 @@ export function StockSales({
 
           <div className="grid items-start gap-4 lg:grid-cols-2">
             <section className="rounded-card border border-hairline bg-surface p-4">
-              <h3 className="mb-3 text-[12px] font-semibold uppercase tracking-[0.05em] text-muted">Aylara göre</h3>
+              <h3 className="mb-3 text-[12.5px] font-semibold text-muted">Aylara göre</h3>
               <ul className="space-y-2">
                 {summary.byMonth.map((m) => (
                   <li key={m.month} className="grid grid-cols-[7.5rem_minmax(0,1fr)_11.5rem] items-center gap-3 text-[13px]">
@@ -83,7 +83,7 @@ export function StockSales({
             </section>
 
             <section className="rounded-card border border-hairline bg-surface p-4">
-              <h3 className="mb-3 text-[12px] font-semibold uppercase tracking-[0.05em] text-muted">En çok satanlar</h3>
+              <h3 className="mb-3 text-[12.5px] font-semibold text-muted">En çok satanlar</h3>
               <ol className="space-y-2">
                 {summary.top.map((t) => (
                   <li key={t.product_id} className="flex items-center gap-3 text-[13px]">
@@ -104,7 +104,7 @@ export function StockSales({
           </div>
 
           <section>
-            <h3 className="mb-2 text-[12px] font-semibold uppercase tracking-[0.05em] text-muted">Satışlar</h3>
+            <h3 className="mb-2 text-[12.5px] font-semibold text-muted">Satışlar</h3>
             <ul className="divide-y divide-line rounded-card border border-hairline bg-surface">
               {rows.slice(0, 300).map((r) => {
                 const n = Math.abs(r.qty);
@@ -114,8 +114,8 @@ export function StockSales({
                       {new Date(r.created_at).toLocaleDateString("tr-TR", { day: "numeric", month: "short", year: "numeric" })}
                     </span>
                     <span className="min-w-0 flex-1 basis-40 truncate font-medium text-ink">{r.stock_products?.name ?? "—"}</span>
-                    <span className="rounded-control border border-line-strong px-2 py-0.5 text-[12px] font-medium tabular-nums text-ink">{r.size}</span>
-                    {r.kind === "iade" && <span className="rounded-full bg-warning/15 px-2 py-0.5 text-[11.5px] font-semibold text-warning">İade</span>}
+                    <span className="rounded-control border border-line px-2 py-0.5 text-[12px] font-medium tabular-nums text-ink">{r.size}</span>
+                    {r.kind === "iade" && <span className="rounded-full bg-warning-soft px-2 py-0.5 text-[11.5px] font-semibold text-warning">İade</span>}
                     {scope === "all" && <span className="text-muted">{locName.get(r.location_id)}</span>}
                     <span className="ml-auto whitespace-nowrap tabular-nums text-muted">
                       <b className="font-semibold text-ink">{n}</b> adet{r.unit_price != null ? ` · ${fmtPrice(n * r.unit_price)}` : ""}
@@ -137,7 +137,7 @@ export function StockSales({
 function Figure({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-card border border-hairline bg-surface px-4 py-3">
-      <p className="text-[12px] font-semibold uppercase tracking-[0.05em] text-muted">{label}</p>
+      <p className="text-[12.5px] font-semibold text-muted">{label}</p>
       <p className="mt-1 text-[22px] font-semibold tabular-nums tracking-tight text-ink">{value}</p>
     </div>
   );

@@ -4,16 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import {
-  Boxes,
-  CalendarRange,
-  Home,
-  Kanban,
-  LogOut,
-  Menu as MenuIcon,
-  UserRound,
-  X,
-} from "lucide-react";
+import { LogOut, Menu as MenuIcon, X } from "lucide-react";
+import { BoardGlyph, CalendarGlyph, DressGlyph, HomeGlyph, PersonGlyph, type AppIcon } from "@/components/icons/glyphs";
+import { IconTile } from "@/components/icons/IconTile";
+import { HUE } from "@/lib/design/hues";
 import { cn } from "@/lib/utils/cn";
 import { lockBodyScroll } from "@/components/ui/Overlay";
 import { signOut } from "@/lib/actions/auth";
@@ -43,14 +37,14 @@ import {
  * yerini sık kullanılan Koleksiyon'a bıraktı, kimlik işleri tek yerde toplandı.
  */
 
-type TabItem = { href: string; label: string; icon: typeof Kanban };
+type TabItem = { href: string; label: string; icon: AppIcon };
 
 /** Başparmakla en sık gidilen dört ekran — rolden bağımsız aynı. */
 const TABS: TabItem[] = [
-  { href: "/home", label: "Home", icon: Home },
-  { href: "/board", label: "Board", icon: Kanban },
-  { href: "/planning", label: "Calendar", icon: CalendarRange },
-  { href: "/collection", label: "Collection", icon: Boxes },
+  { href: "/home", label: "Home", icon: HomeGlyph },
+  { href: "/board", label: "Board", icon: BoardGlyph },
+  { href: "/planning", label: "Calendar", icon: CalendarGlyph },
+  { href: "/collection", label: "Collection", icon: DressGlyph },
 ];
 
 /** SSR'de portal yok — ilk boyamada `document` yokken çizmemek için. */
@@ -127,7 +121,7 @@ export function MobileNav({
 function TabButton(
   props: {
     label: string;
-    icon: typeof Kanban;
+    icon: AppIcon;
     active: boolean;
   } & (
     | { as: "link"; href: string; onClick?: never }
@@ -144,7 +138,7 @@ function TabButton(
         )}
       >
         <Icon
-          size={20}
+          size={21}
           strokeWidth={active ? 2.2 : 2}
           className={cn(active ? "text-brand" : "")}
         />
@@ -279,7 +273,7 @@ function MobileMenu({
         <nav aria-label="Ana gezinme" className="flex-1 overflow-y-auto px-2.5 py-3">
           {sections.map((section, i) => (
             <div key={section.title} className={i > 0 ? "mt-4 border-t border-hairline pt-4" : ""}>
-              <p className="mb-1.5 select-none px-2.5 text-[12px] font-semibold uppercase tracking-[0.08em] text-subtle">
+              <p className="mb-1.5 select-none px-2.5 text-[12.5px] font-semibold text-subtle">
                 {section.title}
               </p>
               <div className="space-y-0.5">
@@ -298,16 +292,18 @@ function MobileMenu({
         {/* Kimlik — masaüstünde sağ üst profil menüsünde duran iki satır. */}
         <div className="safe-bottom shrink-0 border-t border-line px-2.5 py-2">
           <MenuRow
-            item={{ href: "/profile", label: "Profilim", icon: UserRound, adminOnly: false }}
+            item={{ href: "/profile", label: "Profilim", icon: PersonGlyph, hex: HUE.navy, adminOnly: false }}
             active={activeHref === "/profile"}
             onGo={handleGo}
           />
           <form action={signOut}>
             <button
               type="submit"
-              className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-[9px] text-[13.5px] font-medium text-muted transition-colors duration-150 hover:bg-danger/10 hover:text-danger"
+              className="flex w-full items-center gap-[11px] rounded-lg px-2.5 py-2 text-[14px] font-medium text-muted transition-colors duration-150 hover:bg-danger-soft hover:text-danger"
             >
-              <LogOut size={17} strokeWidth={1.9} className="shrink-0 text-subtle" />
+              <span className="grid size-6 shrink-0 place-items-center">
+                <LogOut size={17} strokeWidth={1.9} aria-hidden />
+              </span>
               Çıkış yap
             </button>
           </form>
@@ -327,14 +323,14 @@ function MenuRow({
   onGo: () => void;
   muted?: boolean;
 }) {
-  const { href, label, icon: Icon } = item;
+  const { href, label, icon, hex } = item;
   return (
     <Link
       href={href}
       onClick={onGo}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "group relative flex items-center gap-2.5 rounded-lg px-2.5 py-[10px] text-[13.5px] transition-colors duration-150",
+        "group relative flex items-center gap-[11px] rounded-lg px-2.5 py-2 text-[14px] transition-colors duration-150",
         active
           ? "bg-brand-soft font-semibold text-brand-strong"
           : cn(
@@ -343,17 +339,7 @@ function MenuRow({
             ),
       )}
     >
-      {active && (
-        <span aria-hidden className="absolute -left-0.5 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-brand" />
-      )}
-      <Icon
-        size={17}
-        strokeWidth={active ? 2.2 : 1.9}
-        className={cn(
-          "shrink-0 transition-colors duration-150",
-          active ? "text-brand" : "text-subtle group-hover:text-brand",
-        )}
-      />
+      <IconTile icon={icon} hex={hex} size="sm" />
       <span className="truncate">{label}</span>
     </Link>
   );

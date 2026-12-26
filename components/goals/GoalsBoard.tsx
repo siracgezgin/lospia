@@ -151,7 +151,7 @@ export function GoalsBoard({
       </div>
 
       {error && (
-        <p role="alert" className="anim-fade-down mb-3 rounded-control border border-danger/30 bg-danger/10 px-3 py-2 text-[13px] font-medium text-danger">
+        <p role="alert" className="anim-fade-down mb-3 rounded-control border border-danger/30 bg-danger-soft px-3 py-2 text-[13px] font-medium text-danger">
           {error}
         </p>
       )}
@@ -171,7 +171,7 @@ export function GoalsBoard({
               )}
             >
               <h2 className={cn(
-                "mb-2 text-[12px] font-semibold uppercase tracking-[0.08em]",
+                "mb-2 text-[12.5px] font-semibold",
                 isNow ? "text-brand-strong" : "text-subtle",
               )}>
                 {monthLabels[i]}
@@ -193,7 +193,7 @@ export function GoalsBoard({
                         /* flex-wrap: takvim formu satırın ALTINA insin (basis-full),
                            yoksa dört alan aynı satıra sıkışıyor. */
                         "group/goal flex flex-wrap items-start gap-1.5 rounded-control border border-hairline px-2 py-1.5",
-                        done && "bg-success/8",
+                        done && "bg-success-soft",
                         dropped && "opacity-55",
                       )}
                     >

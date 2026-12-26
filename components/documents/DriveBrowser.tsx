@@ -5,12 +5,14 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
-  FolderPlus, Upload, Trash2, Loader2, Download, ChevronLeft, ChevronRight, Home,
-  Lock, Users, Pencil, Plus, FileText, Table2, Link2 as LinkIcon,
+  Upload, Trash2, Loader2, Download, ChevronLeft, ChevronRight, Home,
+  Lock, Users, Pencil, Plus, FileText, Table2,
   List as ListIcon, LayoutGrid, Check, X, MoreHorizontal, FolderOpen,
-  Search, FolderInput, Eye, Folder as FolderIcon, AlertCircle, SearchX, Send, Mail,
+  Search, FolderInput, Eye, AlertCircle, SearchX, Send, Mail,
   type LucideIcon,
 } from "lucide-react";
+import { FolderGlyph, type AppIcon } from "@/components/icons/glyphs";
+import { IconTile } from "@/components/icons/IconTile";
 import { cn } from "@/lib/utils/cn";
 import { useAnchoredMenu } from "@/lib/utils/use-anchored-menu";
 import { useConfirm } from "@/components/ui/useConfirm";
@@ -209,13 +211,16 @@ const NEWSLETTER = getModuleEntry("newsletter");
 /* Kutu kimliği (ikon + renk) LİSTEDEKİ SİMGELERLE AYNI KAYNAKTAN gelir
    (lib/office/file-kind.ts). Kutuya elle renk yazsaydık "Excel" kutusu yeşil,
    içindeki tablo simgesi başka bir yeşil olurdu. */
-const BUCKET_IDENTITY: Record<BucketKey, { icon: LucideIcon; hex: string }> = {
+const BUCKET_IDENTITY: Record<BucketKey, { icon: AppIcon; hex: string }> = {
   sheet: { icon: KIND_SHEET.icon, hex: KIND_SHEET.hex },
   doc: { icon: KIND_DOC.icon, hex: KIND_DOC.hex },
   image: { icon: fileKindOf("image/png", "a.png").icon, hex: fileKindOf("image/png", "a.png").hex },
   file: { icon: fileKindOf(null, "a.bin").icon, hex: fileKindOf(null, "a.bin").hex },
   link: { icon: linkKindOf(null).icon, hex: linkKindOf(null).hex },
 };
+
+/** Bekleyen düğmede simgenin yerine geçer — kutu yerinde durur, içi döner. */
+const Spinner: AppIcon = () => <Loader2 size={15} className="animate-spin" />;
 
 /** ⋯ menüsünün bir satırı. */
 type MenuAction = {
@@ -1732,7 +1737,7 @@ export function DriveBrowser({
             {/* KLASÖR herkese açık: üye de kendi çalışma alanını kurabilmeli.
                 Açtığı klasörü yalnız kendisi yönetir (canManage + RLS 20240334). */}
             <CreateButton
-              icon={FolderPlus}
+              icon={KIND_FOLDER.icon}
               label="Yeni klasör"
               short="Klasör"
               hex={KIND_FOLDER.hex}
@@ -1762,7 +1767,7 @@ export function DriveBrowser({
                 değil: "Yeni tablo" üretir, "Yükle" var olanı koyar. */}
             {(bucket === null || bucket === "doc") && (
             <CreateButton
-              icon={FileText}
+              icon={KIND_DOC.icon}
               label="Yeni yazı"
               short="Yazı"
               title="Boş bir Word yazısı oluştur"
@@ -1780,7 +1785,7 @@ export function DriveBrowser({
             )}
             {(bucket === null || bucket === "sheet") && (
             <CreateButton
-              icon={Table2}
+              icon={KIND_SHEET.icon}
               label="Yeni tablo"
               short="Tablo"
               title="Boş bir Excel tablosu oluştur"
@@ -1798,7 +1803,7 @@ export function DriveBrowser({
             )}
             {onNewLink && (bucket === null || bucket === "link") && (
               <CreateButton
-                icon={LinkIcon}
+                icon={linkKindOf(null).icon}
                 label="Yeni bağlantı"
               short="Bağlantı"
                 title="Dış bağlantı ekle (Drive, Canva, Figma…)"
@@ -1894,6 +1899,7 @@ export function DriveBrowser({
               title={NEWSLETTER.title}
               metaNode={<span className="block truncate" title="Haftalık bülten planı">Haftalık bülten planı</span>}
               icon={NEWSLETTER.icon}
+              colorHex={NEWSLETTER.hex}
             />
           </TileGrid>
 
@@ -1972,7 +1978,7 @@ export function DriveBrowser({
       )}
 
       {error && (
-        <p role="alert" className="anim-fade-down rounded-control border border-danger/30 bg-danger/10 px-3 py-2 text-[12.5px] font-medium text-danger">
+        <p role="alert" className="anim-fade-down rounded-control border border-danger/30 bg-danger-soft px-3 py-2 text-[12.5px] font-medium text-danger">
           {error}
         </p>
       )}
@@ -2137,7 +2143,7 @@ export function DriveBrowser({
                     {t.id === null ? (
                       <Home size={14} className="shrink-0 text-muted" aria-hidden />
                     ) : (
-                      <FolderIcon size={14} className="shrink-0" style={{ color: KIND_FOLDER.hex }} aria-hidden />
+                      <FolderGlyph size={16} className="shrink-0" style={{ color: KIND_FOLDER.hex }} />
                     )}
                     <span className="min-w-0 flex-1 truncate">{t.label}</span>
                     {here && <span className="shrink-0 text-[11.5px]">burada</span>}
@@ -2199,7 +2205,7 @@ export function DriveBrowser({
               <span className="sr-only">Önizleme yükleniyor</span>
             </div>
           ) : preview.error ? (
-            <div role="alert" className="flex items-start gap-2 rounded-control border border-danger/30 bg-danger/10 px-3 py-2.5 text-[12.5px] leading-relaxed text-danger">
+            <div role="alert" className="flex items-start gap-2 rounded-control border border-danger/30 bg-danger-soft px-3 py-2.5 text-[12.5px] leading-relaxed text-danger">
               <AlertCircle size={15} className="mt-0.5 shrink-0" aria-hidden />
               <span className="min-w-0 break-words">{preview.error}</span>
             </div>
@@ -2396,9 +2402,9 @@ function ItemMenu({ label, actions, busy }: { label: string; actions: MenuAction
  * ortak çerçevede kalır.
  */
 function CreateButton({
-  icon: Icon, label, short, title, hex, busy, disabled, badge = true, onPick,
+  icon, label, short, title, hex, busy, disabled, badge = true, onPick,
 }: {
-  icon: LucideIcon; label: string;
+  icon: AppIcon; label: string;
   /** Dar ekranda yazılan kısa ad (bkz. aşağıdaki iki span). */
   short?: string;
   title?: string; hex: string;
@@ -2422,19 +2428,14 @@ function CreateButton({
           "şu an sanki tıklayınca Word'e gidecekmiş gibi duruyor"). Rozet
           eylemin ÜRETMEK olduğunu ikonun kendisinde söyler. */}
       <span className="relative shrink-0">
-        <span
-          className="grid size-6 place-items-center rounded-[6px]"
-          style={{ backgroundColor: hex + "1F", color: hex }}
-        >
-          {busy ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Icon size={14} strokeWidth={2} aria-hidden />}
-        </span>
+        <IconTile icon={busy ? Spinner : icon} hex={hex} size="sm" />
         {badge && (
           <span
             aria-hidden
-            className="absolute -bottom-1 -right-1 grid size-3.5 place-items-center rounded-full text-white ring-2 ring-surface"
-            style={{ backgroundColor: hex }}
+            className="absolute -bottom-1 -right-1 grid size-3.5 place-items-center rounded-full bg-surface ring-1 ring-line"
+            style={{ color: hex }}
           >
-            <Plus size={9} strokeWidth={3.5} />
+            <Plus size={10} strokeWidth={3.5} />
           </span>
         )}
       </span>
@@ -2462,7 +2463,6 @@ function metaOf(it: DriveItem): string {
  *  Dar ekranda sütunlar gizlenir; tür · boyut · tarih adın altında tek satır
  *  olarak yazar ki telefonda da dosyanın ne olduğu görünsün. */
 function ItemName({ item }: { item: DriveItem }) {
-  const Icon = item.kind.icon;
   /* KIRILAN KÜÇÜK GÖRSEL İZ BIRAKMIYORDU. Önizleme adresi sunucuda bir
      saatlik imzayla üretiliyor; sekme o kadar açık kalınca adres ölüyor ve
      `alt=""` olduğu için kutucuk SESSİZCE boşalıyordu — ne resim ne hata.
@@ -2478,12 +2478,9 @@ function ItemName({ item }: { item: DriveItem }) {
       {/* Kilit rozeti kabın DIŞINDA: ikon kutusu `overflow-hidden` ve köşeye
           binen rozet orada kırpılırdı. */}
       <span className="relative shrink-0">
-        <span
-          className="grid size-8 place-items-center overflow-hidden rounded-[6px]"
-          style={{ backgroundColor: item.kind.hex + "1A", color: item.kind.hex }}
-        >
-          {item.thumbUrl && brokenThumb !== item.thumbUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
+        {item.thumbUrl && brokenThumb !== item.thumbUrl ? (
+          <span className="block size-8 overflow-hidden rounded-[8px] bg-surface-sunken">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={item.thumbUrl}
               alt=""
@@ -2495,10 +2492,10 @@ function ItemName({ item }: { item: DriveItem }) {
               className="h-full w-full object-cover"
               onError={() => setBrokenThumb(item.thumbUrl ?? null)}
             />
-          ) : (
-            <Icon size={15} strokeWidth={1.9} aria-hidden />
-          )}
-        </span>
+          </span>
+        ) : (
+          <IconTile icon={item.kind.icon} hex={item.kind.hex} />
+        )}
         {/* GÖRÜNÜRLÜK HER EKRANDA. Kilit yalnız KART görünümündeki klasör
             kutucuğunda çiziliyordu; dosya, yazı, tablo ve bağlantı her zaman bu
             listeden geçtiği için "yalnız yönetici" olduğu HİÇBİR yerde
@@ -2544,7 +2541,7 @@ function ItemName({ item }: { item: DriveItem }) {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div>
-      <h3 className="mb-2 text-[12px] font-semibold uppercase tracking-[0.08em] text-subtle">
+      <h3 className="mb-2 text-[12.5px] font-semibold text-subtle">
         {title}
       </h3>
       {children}

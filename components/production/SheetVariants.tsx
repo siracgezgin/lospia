@@ -74,13 +74,13 @@ export function SheetVariants({ sheetId, colorway, siblings, canEdit, compact = 
   return (
     <div className="space-y-2">
       {error && (
-        <p role="alert" className="anim-fade-down rounded-control border border-danger/30 bg-danger/10 px-3 py-2 text-[13px] font-medium text-danger">
+        <p role="alert" className="anim-fade-down rounded-control border border-danger/30 bg-danger-soft px-3 py-2 text-[13px] font-medium text-danger">
           {error}
         </p>
       )}
 
       {compact && (
-        <p className="text-[11.5px] font-semibold uppercase tracking-[0.06em] text-subtle">
+        <p className="text-[12.5px] font-semibold text-subtle">
           Ayrı föy olarak açılmış renkler
         </p>
       )}

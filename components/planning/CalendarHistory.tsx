@@ -45,9 +45,9 @@ const META: Record<string, { verb: string; tone: Tone; icon: LucideIcon }> = {
 const TONE_CLASS: Record<Tone, string> = {
   info:     "bg-brand-soft text-brand-strong",
   neutral:  "bg-surface-sunken text-muted",
-  danger:   "bg-danger/10 text-danger",
-  success:  "bg-success/10 text-success",
-  approval: "bg-approval/10 text-approval",
+  danger:   "bg-danger-soft text-danger",
+  success:  "bg-success-soft text-success",
+  approval: "bg-approval-soft text-approval",
 };
 
 /** "14:07 · 12 Eylül" — SAAT ÖNDE. Geçmişe bakan kişi "ne zaman" değil

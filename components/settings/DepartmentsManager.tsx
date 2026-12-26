@@ -532,7 +532,7 @@ export function DepartmentsManager({ departments, deptMembers, workspaceMembers,
       {deleteErr && (
         <p
           role="alert"
-          className="anim-fade-down rounded-control border border-danger/25 bg-danger/8 px-3 py-2 text-[12.5px] leading-relaxed text-danger"
+          className="anim-fade-down rounded-control border border-danger/25 bg-danger-soft px-3 py-2 text-[12.5px] leading-relaxed text-danger"
         >
           {deleteErr}
         </p>
@@ -541,7 +541,7 @@ export function DepartmentsManager({ departments, deptMembers, workspaceMembers,
       {/* AF departman ağacı hiç yüklenmemişse: sakin bir uyarı + tek eylem.
           Ham amber kutu ve amber düğme token'lı warning yüzeyine döndü. */}
       {canManage && departments.length === 0 && (
-        <div className="anim-fade-up space-y-3 rounded-card border border-warning/30 bg-warning/5 px-4 py-3.5">
+        <div className="anim-fade-up space-y-3 rounded-card border border-warning/30 bg-warning-soft px-4 py-3.5">
           <p className="text-[13.5px] text-ink">
             AF Operasyon departman ağacı henüz yüklenmemiş.
           </p>

@@ -1,4 +1,6 @@
 
+import { BookGlyph, SpoolGlyph, SunGlyph } from "@/components/icons/glyphs";
+import { HUE } from "@/lib/design/hues";
 import { redirectToSignIn } from "@/lib/auth/session-redirect";
 import { requireModuleMember } from "@/lib/modules/context";
 import { isMissingSchemaError } from "@/lib/utils/supabase-errors";
@@ -179,6 +181,8 @@ export default async function CollectionDataPage({
         {box === "sezon" && seasonsAvailable && (
           <SettingsSection
             title="Sezonlar"
+            icon={SunGlyph}
+            hex={HUE.orange}
             description="Koleksiyon, Maliyet ve Ödeme Tablosu seçili sezona göre süzülür. Aktif sezon üst çubukta ilk gelen ve yeni föyün varsayılanıdır."
             aside={<CountChip n={seasons.length} birim="sezon" />}
           >
@@ -189,6 +193,8 @@ export default async function CollectionDataPage({
         {box === "usta" && manufacturersAvailable && (
           <SettingsSection
             title="Fihrist — Üretici, Kalıpçı, Nakışçı"
+            icon={BookGlyph}
+            hex={HUE.green}
             description="Dışarıdan çalıştığımız herkesin defteri: ad, rol, cep telefonu, adres ve e-posta. Föydeki “Üretici”, “Kalıpçı” ve “Nakışçı” seçicileri ile Ödeme Tablosu buradan beslenir."
             aside={<CountChip n={manufacturers.length} birim="kayıt" />}
           >
@@ -208,6 +214,8 @@ export default async function CollectionDataPage({
           <div>
             <SettingsSection
               title="Hammadde"
+              icon={SpoolGlyph}
+              hex={HUE.blue}
               description="Kumaş ve aksesuarlar burada bir kez tanımlanır. Föyün reçetesine eklenince maliyet hesaplanır; fiyat burada değişince tüm föyler güncellenir."
               aside={<CountChip n={materials.length} birim="malzeme" />}
             >

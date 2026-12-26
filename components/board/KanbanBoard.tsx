@@ -3,6 +3,7 @@
 import {
   DndContext,
   type DragEndEvent,
+  type DragOverEvent,
   type DragStartEvent,
   DragOverlay,
   MouseSensor,
@@ -27,6 +28,7 @@ import {
   useMemo,
   useRef,
   useEffect,
+  Fragment,
   createContext,
   useContext,
 } from "react";
@@ -34,7 +36,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  GripVertical, Plus, FileSpreadsheet, FileText, Search, X, Check, CalendarDays,
+  Plus, FileSpreadsheet, FileText, Search, X, Check, CalendarDays,
   ChevronLeft, ChevronRight, ChevronDown, MoreVertical, Pencil, Copy, Archive, Trash2, AlertTriangle, Lock, ShieldCheck,
 } from "lucide-react";
 import { ADMIN_ONLY_CHIP_LABEL, asVisibility, VISIBILITY_LABELS, type TaskVisibility } from "@/lib/utils/visibility";
@@ -51,8 +53,11 @@ import {
   getTaskStateMarkers,
   PRIORITY_CHIP,
   STATUS_CHIP_TONE,
-  BOARD_COL_HEADER_TONE,
+  BOARD_LIST_IDENTITY,
 } from "@/lib/design/semantics";
+import { hexOfColorKey } from "@/lib/design/person-colors";
+import { IconTile } from "@/components/icons/IconTile";
+import { ClockGlyph } from "@/components/icons/glyphs";
 import { Badge } from "@/components/ui/Badge";
 import { Button, IconButton } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -652,35 +657,37 @@ function taskUrgencyRank(t: Task, today: string): number {
   return 3;
 }
 
-// Acil (urgent) görev ilk bakışta okunmalı: kalın kırmızı sol şerit + ince
-// kırmızı halka + karttaki "Acil" rozeti. Vurgu kartın ÇERÇEVESİNDE yaşar,
-// kimlik renginde değil; tamamlanan kartta düşer (bitmiş işin aciliyeti
-// tarihtir). Düz sınıf dizgisi (cn() yok): tailwind-merge border-l-* yutuyor.
-function urgentCardStyle(
-  task: Task,
-  base: { surface: string; border: string; accent: string; style?: React.CSSProperties },
-): { surface: string; border: string; accent: string; style?: React.CSSProperties; widthCls: string; ring: string; shadow: string; urgent: boolean } {
+/** Listenin sırası — kart da sürüklenirken açılan boşluk da buna uyar. */
+function byUrgencyAndDue(today: string) {
+  return (a: Task, b: Task): number => {
+    // 1. Priority/urgency tier (Acil → Geciken → Yakın teslim → normal)
+    const ra = taskUrgencyRank(a, today);
+    const rb = taskUrgencyRank(b, today);
+    if (ra !== rb) return ra - rb;
+    // 2. Earlier due date first (undated last)
+    const da = a.due_date ?? "9999-12-31";
+    const db = b.due_date ?? "9999-12-31";
+    if (da !== db) return da < db ? -1 : 1;
+    // 3. Manual drag-and-drop order (fractional index) is the final word
+    return (a.fractional_index ?? "").localeCompare(b.fractional_index ?? "");
+  };
+}
+
+/* KARTIN ÇERÇEVESİ (Trello düzeni, 26.12.2026).
+   Kartın solunda 3–6 px'lik renkli bir şerit, içinde de tutamaç sütunu vardı:
+   başlık 36 px içeriden başlıyor, dar listede iki satır yerine üç satıra
+   iniyordu. Artık zemin kişinin renginde KALIR (Aslı Hanım, 2026-08-23: "renk
+   kişinin renginde olsun"), kimlik kartın tepesindeki etiket çubuğundadır ve
+   metin kartın tamamını kullanır.
+   Acil iş kırmızı çerçeve alır; zemin yine kişinindir — aciliyet kimliği
+   silmez. Tamamlanan kartta düşer (bitmiş işin aciliyeti tarihtir). */
+function cardFrame(task: Task, personColor: string | null) {
+  const base = getTaskCardStyleByPerson(task.status, personColor);
   const urgent = task.priority === "urgent" && task.status !== "done";
-  if (!urgent) {
-    return { surface: base.surface, border: base.border, accent: base.accent, style: base.style, widthCls: "border-l-[3px]", ring: "", shadow: "shadow-card", urgent };
-  }
-  // ACİL: zemin KİŞİNİN rengi olarak kalır — Aslı Hanım (2026-08-23) "renk
-  // kişinin renginde olsun" dedi, aciliyet kimliği silmemeli. Aciliyet artık
-  // kalın kırmızı çerçeve + halka + gölge ile anlatılır; "Acil" rozeti zaten
-  // kartın üstünde duruyor.
-  /* Kenarlık ve zemin kişinin renginde KALIR; yalnız sol şerit kalınlaşıp
-     kırmızıya döner, çevresine ince bir halka gelir. Kırmızı gölge yok (büyük
-     görsel efekt yasak; "Acil" rozeti zaten kartın üstünde). Renk token'dan
-     (--urgent): tek doygun kırmızı, her yüzeyde aynı. */
+  const own = base.style && { backgroundColor: base.style.backgroundColor, borderColor: base.style.borderColor };
   return {
-    surface: base.surface,
-    style: base.style ? { ...base.style, borderLeftColor: "var(--urgent)" } : undefined,
-    border: base.border,
-    accent: "border-l-urgent",
-    widthCls: "border-l-[6px]",
-    ring: "ring-1 ring-urgent/30",
-    shadow: "shadow-card",
-    urgent,
+    cls: `rounded-[10px] border shadow-card ${base.surface} ${base.border} ${urgent ? "ring-1 ring-urgent" : ""}`,
+    style: urgent ? { ...own, borderColor: "var(--urgent)" } : own,
   };
 }
 
@@ -818,7 +825,7 @@ function CardMenu({
         >
           {moveTargets.length > 0 && onMove && (
             <>
-              <p className="px-3 pb-1 pt-1.5 text-[12px] font-semibold uppercase tracking-[0.08em] text-subtle">
+              <p className="px-3 pb-1 pt-1.5 text-[12.5px] font-semibold text-subtle">
                 Taşı
               </p>
               {moveTargets.map((t) => (
@@ -1064,6 +1071,8 @@ function CardContent({
   // member only tasks they created / own / are responsible for.
   const canDuplicateThis = boardCtx ? boardCtx.isResponsible(task) : true;
   const taskDone = task.status === "done";
+  /** Etiket çubuğu — kartın kime ait olduğu, Trello etiketi gibi. */
+  const labelHex = hexOfColorKey(useTaskPersonColor(task));
   // Active member participants (with per-person completion) drive the people chips.
   const participants = useTaskParticipants(task.id);
   const people = useContext(PersonIdentityContext);
@@ -1096,18 +1105,19 @@ function CardContent({
       : noteSignal
       ? { label: noteSignal.label, className: noteSignal.className }
       : (task as unknown as { visibility?: string }).visibility === "admin_only"
-      ? { label: ADMIN_ONLY_CHIP_LABEL, className: "bg-hold/10 text-hold border border-hold/30" }
+      ? { label: ADMIN_ONLY_CHIP_LABEL, className: "bg-hold-soft text-hold border border-hold/30" }
       : null;
 
   return (
     /* Taşınırken kart söner: sunucu cevabı gelene kadar "bir şey oluyor" görünür
        ve aynı işlem iki kez tetiklenmez. */
     <div className={cn("flex-1 min-w-0 transition-opacity duration-150", movePending && "pointer-events-none opacity-50")}>
-      {/* Üst satır: tek rozet (varsa) + kart menüsü */}
-      <div className="flex items-start justify-between gap-1">
-        <div className="min-w-0 flex-1">
+      {/* Üst satır: kişinin etiketi + tek rozet (varsa) + kart menüsü */}
+      <div className="mb-1 flex min-h-6 items-center justify-between gap-1">
+        <div className="flex min-w-0 flex-1 items-center gap-1.5">
+          {labelHex && <span aria-hidden className="h-2 w-10 shrink-0 rounded-full" style={{ backgroundColor: labelHex }} />}
           {soleChip && (
-            <Badge size="xs" className={cn("mb-1.5 max-w-full truncate inline-flex items-center gap-0.5", soleChip.className)}>
+            <Badge size="xs" className={cn("max-w-full truncate inline-flex items-center gap-0.5", soleChip.className)}>
               {soleChip.icon && <AlertTriangle size={10} strokeWidth={2.5} aria-hidden />}
               {soleChip.label}
             </Badge>
@@ -1140,7 +1150,7 @@ function CardContent({
         title={task.title}
         draggable={false}
         className={cn(
-          "text-[13.5px] font-semibold line-clamp-4 block leading-snug tracking-[-0.005em] break-words pointer-coarse:-my-1.5 pointer-coarse:py-1.5",
+          "text-[14px] font-medium line-clamp-4 block leading-[19px] break-words pointer-coarse:-my-2 pointer-coarse:py-2",
           markers.shouldStrike
             ? "text-success/90 line-through decoration-success/40"
             : "text-ink hover:text-brand",
@@ -1168,10 +1178,13 @@ function CardContent({
             kırmızıya BOYANMAZ (kart rengi kişinin kimliğidir, semantics.ts). */}
         {task.due_date && (
           <span
-            className={cn("flex items-center gap-1 text-[12px] font-medium tabular-nums", markers.dueDateClass)}
+            className={cn(
+              "inline-flex h-6 items-center gap-1 rounded-[6px] text-[12.5px] font-medium tabular-nums",
+              markers.dueDateClass, markers.overdue && "bg-[#ffe1de] px-1.5",
+            )}
             title={markers.overdue ? "Teslim tarihi geçti" : "Teslim tarihi"}
           >
-            {markers.overdue && <AlertTriangle size={11} aria-hidden />}
+            <ClockGlyph size={14} className="shrink-0" />
             {markers.overdue && <span className="sr-only">Gecikti: </span>}
             {formatDate(task.due_date)}
           </span>
@@ -1203,6 +1216,9 @@ function CardContent({
   );
 }
 
+/** Masaüstü, telefon ve sunucu çizimi — üçü aynı iç boşluğu taşır. */
+const CARD_PAD = "px-3 pb-2.5 pt-2";
+
 // ── Static card (pre-mount) ───────────────────────────────────────────────────
 
 function StaticTaskCard({
@@ -1216,17 +1232,10 @@ function StaticTaskCard({
   contacts: WorkspaceContact[];
   responsibleNames: Record<string, string>;
 }) {
-  // Department drives the card color; done overrides to the reserved green.
-  // border (all sides) then border-l accent last so it wins. No cn() — tailwind-merge strips border-l-*.
-  const personColor = useTaskPersonColor(task);
-  const em = urgentCardStyle(task, getTaskCardStyleByPerson(task.status, personColor));
-  const cardCls = `rounded-card border ${em.widthCls} p-3 ${em.shadow} hover:shadow-card-hover transition-shadow duration-[180ms] ease-standard cursor-pointer ${em.surface} ${em.border} ${em.accent} ${em.ring}`;
+  const frame = cardFrame(task, useTaskPersonColor(task));
   return (
-    <div className={cardCls} style={em.style}>
-      <div className="flex items-start gap-1.5">
-        <span className="mt-0.5 p-0.5 shrink-0 text-subtle/70" aria-hidden><GripVertical size={14} /></span>
-        <CardContent task={task} profiles={profiles} contacts={contacts} responsibleNames={responsibleNames} interactive={false} />
-      </div>
+    <div className={`${CARD_PAD} cursor-pointer ${frame.cls}`} style={frame.style}>
+      <CardContent task={task} profiles={profiles} contacts={contacts} responsibleNames={responsibleNames} interactive={false} />
     </div>
   );
 }
@@ -1266,24 +1275,20 @@ function TaskCard({
   });
   const router = useRouter();
   const boardCtx = useContext(BoardContext);
-  // Department drives the card color; done overrides to the reserved green; urgent
-  // overrides both with a red emphasis. No cn() — tailwind-merge strips border-l-*.
-  const personColor = useTaskPersonColor(task);
-  const em = urgentCardStyle(task, getTaskCardStyleByPerson(task.status, personColor));
-  const colorCls = `${em.surface} ${em.border} ${em.accent} ${em.ring}`;
+  const frame = cardFrame(task, useTaskPersonColor(task));
   const stateCls = [
     isDragging ? "opacity-40" : "",
     // Hover'da YALNIZ gölge (translate/scale yok): kartın kenarlığı kişinin
     // renginde kalır ve dnd-kit'in satır içi transform'uyla çakışma olmaz.
     isDragOverlay
-      ? "shadow-drawer rotate-1"
+      ? "shadow-drawer rotate-[2.5deg]"
       : "hover:shadow-card-hover transition-shadow duration-[180ms] ease-standard",
     // Keyboard focus (the card receives tabIndex from dnd-kit attributes) — a
     // calm brand ring so drag/enter targets are visible without a mouse.
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring/60 focus-visible:ring-offset-1",
   ].filter(Boolean).join(" ");
   // The WHOLE card is the drag handle (grab anywhere except interactive children,
-  // which stop pointer propagation). Grip icon stays as a subtle affordance.
+  // which stop pointer propagation) — Trello'daki gibi ayrı bir tutamaç yok.
   const canDrag = !disableDrag && !isDragOverlay;
   const dragCls = canDrag ? "cursor-pointer active:cursor-grabbing" : "cursor-pointer";
   const dragProps = canDrag ? { ...attributes, ...listeners } : {};
@@ -1295,7 +1300,12 @@ function TaskCard({
   // that a drag happened and swallow exactly the click that follows it.
   const wasDragged = useRef(false);
   useEffect(() => {
-    if (isDragging) wasDragged.current = true;
+    if (isDragging) { wasDragged.current = true; return; }
+    /* Bırakınca tarayıcı HER ZAMAN click üretmez (kart başka bir listeye
+       düştüyse hedef değişmiştir). Bayrak o zaman açık kalıyor ve sonraki
+       GERÇEK tıklamayı yutuyordu: taşıdığın kart ilk tıklamada açılmıyordu. */
+    const t = window.setTimeout(() => { wasDragged.current = false; }, 60);
+    return () => window.clearTimeout(t);
   }, [isDragging]);
   const taskHref = `/tasks/${task.id}${boardCtx?.taskHrefSuffix ?? ""}`;
   function openDetail(e: React.MouseEvent | React.KeyboardEvent) {
@@ -1314,12 +1324,12 @@ function TaskCard({
       ref={setNodeRef}
       /* Sürükleme dönüşümü ile kişi rengi AYNI style nesnesinde birleşir —
          ayrı verilirse biri diğerini eziyor. */
-      style={{ ...em.style, transform: CSS.Transform.toString(transform), transition }}
+      style={{ ...frame.style, transform: CSS.Transform.toString(transform), transition }}
       /* touch-manipulation: dokunmatikte çift-dokunma yakınlaştırma gecikmesi
          kalkar ama SAYFA/SÜTUN KAYDIRMASI çalışmaya devam eder (touch-none
          verilseydi tablette sütun hiç kaydırılamazdı). TouchSensor'ın basılı
          tutma eşiği sürüklemeyi zaten ayırıyor. */
-      className={`rounded-card border ${em.widthCls} p-3 ${em.shadow} group touch-manipulation ${colorCls} ${stateCls} ${dragCls}`}
+      className={`${CARD_PAD} group touch-manipulation ${frame.cls} ${stateCls} ${dragCls}`}
       {...dragProps}
       onClick={openDetail}
       onKeyDown={(e) => {
@@ -1331,19 +1341,6 @@ function TaskCard({
       }}
       aria-label={`Görev detayını aç: ${task.title}`}
     >
-      <div className="flex items-start gap-1.5">
-        {/* Tutamaç HER ZAMAN görünür (soluk) — sürüklenebilirlik hover'a
-            saklanmaz; imleç tutamaçta "grab". Sürükleme kilitliyse yer korunur
-            ama görünmez, kart metni hizada kalır. */}
-        <span
-          className={`mt-0.5 p-0.5 shrink-0 transition-colors duration-150 ${
-            disableDrag ? "text-transparent" : "cursor-grab text-subtle/70 group-hover:text-muted"
-          }`}
-          aria-hidden
-          title={disableDrag ? undefined : "Sürükleyerek taşıyın — dokunmatik ekranda kartı basılı tutun"}
-        >
-          <GripVertical size={14} />
-        </span>
         <CardContent
           task={task}
           profiles={profiles}
@@ -1357,7 +1354,6 @@ function TaskCard({
           canDeleteCard={canDeleteCard}
           showMenu={showMenu}
         />
-      </div>
     </div>
   );
 }
@@ -1387,10 +1383,7 @@ function MobileTaskCard({
   canDeleteCard?: boolean;
   showMenu?: boolean;
 }) {
-  // Same colour language as the desktop card; no cn() — tailwind-merge strips border-l-*.
-  const personColor = useTaskPersonColor(task);
-  const em = urgentCardStyle(task, getTaskCardStyleByPerson(task.status, personColor));
-  const colorCls = `${em.surface} ${em.border} ${em.accent} ${em.ring}`;
+  const frame = cardFrame(task, useTaskPersonColor(task));
   const router = useRouter();
   const boardCtx = useContext(BoardContext);
   // Whole card opens the detail (same guard as the desktop card; no DnD here).
@@ -1405,8 +1398,8 @@ function MobileTaskCard({
          Tepki de aynı: kart YALNIZ gölge değiştirir. Basmadaki ölçek kaldırıldı
          — kartın transform'u sürüklemeye ayrılmıştır (masaüstü ikizinde dnd-kit
          onu kullanıyor) ve aynı kart iki ekranda iki dil konuşmasın. */
-      className={`rounded-card border ${em.widthCls} p-3 ${em.shadow} cursor-pointer ${colorCls} transition-shadow duration-[180ms] ease-standard hover:shadow-card-hover`}
-      style={em.style}
+      className={`${CARD_PAD} cursor-pointer ${frame.cls} transition-shadow duration-[180ms] ease-standard hover:shadow-card-hover`}
+      style={frame.style}
       onClick={openDetail}
     >
       <CardContent
@@ -1444,9 +1437,13 @@ function KanbanColumn({
   showMenu = true,
   disableDrag = false,
   lockDoneDrag = false,
+  gapBefore,
 }: {
   colDef: typeof BOARD_COLUMNS[number];
   tasks: Task[];
+  /** Sürüklenen kart bu listeye düşecekse boşluğun yeri: kartın kimliği,
+   *  `null` = sona, `undefined` = boşluk yok. */
+  gapBefore?: string | null;
   profiles: Pick<Profile, "id" | "full_name" | "email">[];
   contacts: WorkspaceContact[];
   responsibleNames: Record<string, string>;
@@ -1463,57 +1460,46 @@ function KanbanColumn({
 }) {
   const taskIds = tasks.map((t) => t.id);
   const { setNodeRef, isOver } = useDroppable({ id: colDef.id });
-  const headerTone = BOARD_COL_HEADER_TONE[colDef.id] ?? "text-muted";
 
   /* Masaüstünde sütun ŞERİDİ alanı doldurur: 288px taban genişlik + `grow`.
      Dar ekranda toplam genişlik sığmadığı için yatay kaydırma (min-w-max)
      aynen sürer; geniş ekranda artan yer sütunlara paylaştırılır — sağ yarısı
      boş kalan pano bundandı. `shrink-0` tabanın altına inmeyi engeller. */
   return (
-    <div className="flex flex-col gap-2 w-[80vw] max-w-72 sm:w-72 sm:max-w-none sm:grow shrink-0">
-      {/* Başlık: bölüm eyebrow ölçüsü (12px / semibold / 0.08em). Sayaç
-          listeyi TARİF eder (sütundaki iş adedi) — kişiyi puanlayan sayı değil. */}
-      <div className="sticky top-0 z-20 flex h-11 items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2">
-          <h3 className={cn("truncate text-[12px] font-semibold uppercase tracking-[0.08em]", headerTone)}>
-            {colDef.label}
-          </h3>
-          <span className="inline-flex min-w-5 shrink-0 items-center justify-center rounded-full bg-surface-sunken px-1.5 py-0.5 text-[12px] font-semibold leading-none text-muted tabular-nums">
-            {tasks.length}
-          </span>
-        </div>
+    <div className={LIST}>
+      <ListHeader colDef={colDef} count={tasks.length}>
         {!disableDrag && (
           <IconButton
             size="sm"
             aria-label={`${colDef.label} sütununa görev ekle`}
             onClick={() => onAddTask(colDef.id)}
-            className="size-7 text-subtle"
+            className="size-8 text-muted"
           >
-            <Plus size={15} />
+            <Plus size={17} />
           </IconButton>
         )}
-      </div>
+      </ListHeader>
 
       <SortableContext items={taskIds} strategy={verticalListSortingStrategy}>
         <div
           ref={setNodeRef}
           className={cn(
-            "flex flex-col gap-2 rounded-card p-1.5 min-h-14 bg-surface-sunken/50 transition-[background-color,box-shadow] duration-[var(--duration-fast)] ease-standard",
-            tasks.length === 0 && "border border-dashed border-line",
-            isOver && "bg-brand-soft/60 ring-2 ring-inset ring-brand-ring/50",
+            LIST_BODY, "transition-[background-color] duration-[var(--duration-fast)] ease-standard",
+            isOver && "bg-brand-soft",
           )}
           data-col={colDef.id}
         >
           {/* Boş sütun: küçük, sakin tek satır — dev boş kart değil. Sürükleme
               üstüne gelince bırakma ipucuna döner. */}
           {tasks.length === 0 && (
-            <p className="pointer-events-none select-none py-3 text-center text-[12px] text-subtle">
+            <p className="pointer-events-none select-none py-3 text-center text-[13px] text-subtle">
               {isOver ? "Buraya bırakın" : "Görev yok"}
             </p>
           )}
           {tasks.map((task) => (
+            <Fragment key={task.id}>
+            {gapBefore === task.id && <CardGap />}
             <TaskCard
-              key={task.id}
               task={task}
               profiles={profiles}
               contacts={contacts}
@@ -1526,9 +1512,50 @@ function KanbanColumn({
               showMenu={showMenu}
               disableDrag={disableDrag || (lockDoneDrag && task.status === "done")}
             />
+            </Fragment>
           ))}
+          {gapBefore === null && <CardGap />}
         </div>
       </SortableContext>
+
+      {!disableDrag && (
+        <button
+          type="button"
+          onClick={() => onAddTask(colDef.id)}
+          aria-label={`${colDef.label} listesine görev ekle`}
+          className="mx-2 mb-2 flex h-9 items-center gap-2 rounded-[9px] px-2 text-[13.5px] font-medium text-muted transition-colors duration-150 hover:bg-white/70 hover:text-ink pointer-coarse:h-11"
+        >
+          <Plus size={16} strokeWidth={2.5} aria-hidden /> Görev ekle
+        </button>
+      )}
+    </div>
+  );
+}
+
+/* LİSTE — başlığı ve kartları tek kapta (Trello). Eskiden başlıklar pano
+   boyunca uzanan ayrı bir şeritteydi; hangi kartların hangi başlığa ait olduğu
+   yalnız hizadan okunuyordu. Sunucu çizimi ile sürüklenebilir sürüm aynı
+   sınıfları kullanır ki sayfa açılırken yerleşim zıplamasın. */
+const LIST = "flex w-[80vw] max-w-72 shrink-0 flex-col rounded-card bg-surface-sunken sm:w-72 sm:max-w-none sm:grow";
+const LIST_BODY = "flex min-h-14 flex-col gap-2 rounded-card px-2 pb-2";
+
+/** Kartın düşeceği yerde açılan boşluk. */
+function CardGap() {
+  return <div aria-hidden className="h-[88px] shrink-0 rounded-[10px] bg-[#cbd6dd]" />;
+}
+
+/** Başlık cümle düzeninde. Sayaç listeyi TARİF eder (sütundaki iş adedi) —
+ *  kişiyi puanlayan sayı değil. */
+function ListHeader({ colDef, count, children }: { colDef: typeof BOARD_COLUMNS[number]; count: number; children?: React.ReactNode }) {
+  const id = BOARD_LIST_IDENTITY[colDef.id];
+  return (
+    <div className="sticky top-0 z-20 flex h-12 items-center justify-between gap-2 rounded-t-card bg-surface-sunken pl-3 pr-2">
+      <div className="flex min-w-0 items-center gap-2">
+        {id && <IconTile icon={id.icon} hex={id.hex} size="sm" />}
+        <h3 className="truncate text-[14.5px] font-semibold tracking-tight text-ink">{colDef.label}</h3>
+        <span className="text-[13px] font-medium tabular-nums text-subtle">{count}</span>
+      </div>
+      {children}
     </div>
   );
 }
@@ -1548,20 +1575,12 @@ function StaticKanbanColumn({
   contacts: WorkspaceContact[];
   responsibleNames: Record<string, string>;
 }) {
-  const headerTone = BOARD_COL_HEADER_TONE[colDef.id] ?? "text-muted";
-  /* Genişlik davranışı DnD sütunuyla birebir aynı olmalı — mount öncesi ve
-     sonrası yerleşim zıplamasın. */
   return (
-    <div className="flex flex-col gap-2 w-[80vw] max-w-72 sm:w-72 sm:max-w-none sm:grow shrink-0 anim-fade">
-      <div className="sticky top-0 z-20 flex h-11 items-center gap-2">
-        <h3 className={cn("truncate text-[12px] font-semibold uppercase tracking-[0.08em]", headerTone)}>
-          {colDef.label}
-        </h3>
-        <span className="inline-flex min-w-5 shrink-0 items-center justify-center rounded-full bg-surface-sunken px-1.5 py-0.5 text-[12px] font-semibold leading-none text-muted tabular-nums">{tasks.length}</span>
-      </div>
-      <div className={cn("flex flex-col gap-2 rounded-card p-1.5 min-h-14 bg-surface-sunken/50", tasks.length === 0 && "border border-dashed border-line")}>
+    <div className={cn(LIST, "anim-fade")}>
+      <ListHeader colDef={colDef} count={tasks.length} />
+      <div className={LIST_BODY}>
         {tasks.length === 0 && (
-          <p className="pointer-events-none select-none py-3 text-center text-[12px] text-subtle">Görev yok</p>
+          <p className="pointer-events-none select-none py-3 text-center text-[13px] text-subtle">Görev yok</p>
         )}
         {tasks.map((task) => (
           <StaticTaskCard key={task.id} task={task} profiles={profiles} contacts={contacts} responsibleNames={responsibleNames} />
@@ -1663,6 +1682,8 @@ export function KanbanBoard({
     if (isAdminBoard) router.refresh();
   }, [isAdminBoard, router]);
   const [activeTask, setActiveTask] = useState<Task | null>(null);
+  /** Sürüklenen kartın düşeceği liste ve yer (bkz. onDragOver). */
+  const [gap, setGap] = useState<{ col: BoardColId; before: string | null } | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [modalDefaultStatus, setModalDefaultStatus] = useState<TaskStatus>("ready");
@@ -1922,18 +1943,7 @@ export function KanbanBoard({
     return BOARD_COLUMNS.reduce<Record<BoardColId, Task[]>>((acc, col) => {
       acc[col.id] = filteredTasks
         .filter((t) => (col.statuses as TaskStatus[]).includes(t.status))
-        .sort((a, b) => {
-          // 1. Priority/urgency tier (Acil → Geciken → Yakın teslim → normal)
-          const ra = taskUrgencyRank(a, today);
-          const rb = taskUrgencyRank(b, today);
-          if (ra !== rb) return ra - rb;
-          // 2. Earlier due date first (undated last)
-          const da = a.due_date ?? "9999-12-31";
-          const db = b.due_date ?? "9999-12-31";
-          if (da !== db) return da < db ? -1 : 1;
-          // 3. Manual drag-and-drop order (fractional index) is the final word
-          return (a.fractional_index ?? "").localeCompare(b.fractional_index ?? "");
-        });
+        .sort(byUrgencyAndDue(today));
       return acc;
     }, {} as Record<BoardColId, Task[]>);
   }, [filteredTasks]);
@@ -1952,11 +1962,30 @@ export function KanbanBoard({
      DEĞİL onDragCancel'ı çağırır. Bu kanca yokken activeTask temizlenmiyordu ve
      ekranın ortasında hiçbir yere bırakılamayan hayalet bir kart asılı kalıyordu
      (kurtuluşu sayfayı yenilemekti). */
-  const onDragCancel = useCallback(() => setActiveTask(null), []);
+  const onDragCancel = useCallback(() => { setActiveTask(null); setGap(null); }, []);
+
+  /* HEDEF LİSTEDE BOŞLUK (Trello). Liste aciliyete ve tarihe göre dizildiği
+     için boşluk imlecin altında değil, kartın GERÇEKTEN düşeceği yerde açılır:
+     bırakınca kart başka bir yere sıçramaz. Aynı liste içinde açılmaz, orada
+     sıralamayı dnd-kit'in kendi kayması gösterir. */
+  const onDragOver = useCallback((event: DragOverEvent) => {
+    const src = findTask(event.active.id as string);
+    const overId = event.over ? String(event.over.id) : "";
+    const hit = findTask(overId);
+    const col = hit ? getTaskColId(hit.status) : BOARD_COLUMNS.find((c) => c.id === overId)?.id;
+    let next: typeof gap = null;
+    if (src && col && col !== getTaskColId(src.status) && !(col === "tamamlandi" && !canComplete)) {
+      const moved = { ...src, status: BOARD_COLUMNS.find((c) => c.id === col)!.targetStatus };
+      const order = byUrgencyAndDue(istanbulTodayISO());
+      next = { col, before: (tasksByCol[col] ?? []).find((t) => order(moved, t) < 0)?.id ?? null };
+    }
+    setGap((g) => (g?.col === next?.col && g?.before === next?.before ? g : next));
+  }, [optimisticTasks, tasksByCol, canComplete]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const onDragEnd = useCallback((event: DragEndEvent) => {
     const { active, over } = event;
     setActiveTask(null);
+    setGap(null);
     if (!over) return;
 
     const activeId = active.id as string;
@@ -2196,11 +2225,11 @@ export function KanbanBoard({
       const open = !claimed && n.actionStatus !== "closed";
       const recent = now - new Date(n.createdAt).getTime() < RECENT_NOTE;
       if (n.noteType === "action_required" && open) {
-        propose(n.taskId, 1, "Aksiyon bekliyor", "bg-hold/10 text-hold border border-hold/30");
+        propose(n.taskId, 1, "Aksiyon bekliyor", "bg-hold-soft text-hold border border-hold/30");
       } else if (n.noteType === "approval_waiting" && open) {
-        propose(n.taskId, 2, "Onay bekliyor", "bg-approval/10 text-approval border border-approval/30");
+        propose(n.taskId, 2, "Onay bekliyor", "bg-approval-soft text-approval border border-approval/30");
       } else if (n.noteType === "handoff" && recent) {
-        propose(n.taskId, 3, "Sorumlu değişti", "bg-info/10 text-info border border-info/30");
+        propose(n.taskId, 3, "Sorumlu değişti", "bg-info-soft text-info border border-info/30");
       } else if (recent && n.authorId !== userId && !seenByMe.has(n.id)) {
         propose(n.taskId, 4, "Yeni not", "bg-brand-soft text-brand-strong border border-brand-ring/50");
       }
@@ -2581,9 +2610,10 @@ export function KanbanBoard({
       {!peopleEntry && !mounted && (
         <div className="hidden md:block overflow-auto flex-1 min-h-0">
           <div className="relative min-w-max">
-            {/* Continuous sticky band behind every column header (no gaps/peek). */}
-            <div aria-hidden className="sticky top-0 z-10 h-11 border-b border-line bg-app" />
-            <div className="flex gap-3 sm:gap-4 px-3 sm:px-4 pb-4 items-start -mt-11">
+            {/* Yapışan başlıkların arkasında kanvas renginde şerit: başlığın
+                yuvarlak köşelerinden alttaki kartlar görünmesin. */}
+            <div aria-hidden className="sticky top-0 z-10 h-12 bg-app" />
+            <div className="-mt-12 flex items-start gap-3 px-3 pb-4 pt-3 sm:px-4">
               {/* Not sütunu Yönetici Panoda da çizilir: pano dili her iki yüzeyde
                   aynı olmalı ve yönetici notları/akışı burada da lazım. Sütunun
                   kendi izin davranışı (readOnly / isAdmin) değişmez. */}
@@ -2609,20 +2639,21 @@ export function KanbanBoard({
           sensors={sensors}
           collisionDetection={closestCorners}
           onDragStart={onDragStart}
+          onDragOver={onDragOver}
           onDragEnd={onDragEnd}
           onDragCancel={onDragCancel}
         >
           <div className="hidden md:block overflow-auto flex-1 min-h-0">
             <div className="relative min-w-max">
-              {/* Continuous sticky band behind every column header (no gaps/peek). */}
-              <div aria-hidden className="sticky top-0 z-10 h-11 border-b border-line bg-app" />
-              <div className="flex gap-3 sm:gap-4 px-3 sm:px-4 pb-4 items-start -mt-11">
+              <div aria-hidden className="sticky top-0 z-10 h-12 bg-app" />
+              <div className="-mt-12 flex items-start gap-3 px-3 pb-4 pt-3 sm:px-4">
                 <NotesColumn notes={notes} workspaceId={workspaceId} readOnly={isViewer} authorsById={responsibleNames} people={personIdentities} currentUserId={userId} isAdmin={canComplete} feed={feedNode} feedLabel={feedLabel} onMutated={afterMutation} />
                 {BOARD_COLUMNS.map((col) => (
                   <KanbanColumn
                     key={col.id}
                     colDef={col}
                     tasks={tasksByCol[col.id] ?? []}
+                    gapBefore={gap?.col === col.id ? gap.before : undefined}
                     profiles={profiles}
                     contacts={pickerContacts}
                     responsibleNames={responsibleNames}

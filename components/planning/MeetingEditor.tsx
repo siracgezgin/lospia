@@ -593,7 +593,7 @@ export function MeetingEditor({
           {/* GÜN — hücreden gelen tarih artık burada değiştirilebilir. Yanındaki
               gün adı seçilen tarihten türer, sabit `dayLabel`den değil. */}
           <label className="inline-flex items-center gap-1.5">
-            <span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-subtle">Gün</span>
+            <span className="text-[12.5px] font-semibold text-subtle">Gün</span>
             <TextInput
               type="date"
               value={dateIso}
@@ -604,7 +604,7 @@ export function MeetingEditor({
           </label>
           <span className="text-[13px] font-medium tracking-tight text-muted">{weekdayLabelOf(dateIso, dayLabel)}</span>
           <label className="inline-flex items-center gap-1.5">
-            <span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-subtle">{HOME_LABEL}</span>
+            <span className="text-[12.5px] font-semibold text-subtle">{HOME_LABEL}</span>
             <TextInput
               type="time"
               value={time}
@@ -686,7 +686,7 @@ export function MeetingEditor({
     >
       <div className="space-y-4">
         {error && (
-          <p role="alert" className="anim-fade-down rounded-control border border-danger/30 bg-danger/10 px-3 py-2 text-[12.5px] font-medium text-danger">
+          <p role="alert" className="anim-fade-down rounded-control border border-danger/30 bg-danger-soft px-3 py-2 text-[12.5px] font-medium text-danger">
             {error}
           </p>
         )}
@@ -736,7 +736,7 @@ export function MeetingEditor({
         )}
 
         {conflict && (
-          <p className="anim-fade-down flex items-start gap-2 rounded-control border border-warning/40 bg-warning/10 px-3 py-2 text-[12.5px] font-medium text-ink">
+          <p className="anim-fade-down flex items-start gap-2 rounded-control border border-warning/40 bg-warning-soft px-3 py-2 text-[12.5px] font-medium text-ink">
             <AlertTriangle size={14} className="mt-px shrink-0 text-warning" aria-hidden />
             <span>Bu gün ve saatte zaten bir toplantı var: {conflict}. Kaydederseniz ikisi aynı hücrede birlikte görünür.</span>
           </p>
@@ -776,7 +776,7 @@ export function MeetingEditor({
               gündemin geri kalanı çizilmez. "Tüm konular" tek tıkla geri
               getirir; kaydetmek görünmeyen konulara dokunmaz. */}
           <div className="mb-1.5 flex items-center justify-between gap-2">
-            <h3 id="meeting-topics-h" className="text-[12px] font-semibold uppercase tracking-[0.08em] text-subtle">
+            <h3 id="meeting-topics-h" className="text-[12.5px] font-semibold text-subtle">
               {solo === null ? "Konular" : `Konu ${solo + 1}`}
             </h3>
             {solo !== null && (
@@ -786,7 +786,7 @@ export function MeetingEditor({
             )}
           </div>
           {assignedMsg && (
-            <p role="status" className="anim-fade-down mb-2 flex items-center gap-1.5 rounded-control border border-success/30 bg-success/10 px-3 py-1.5 text-[12.5px] font-medium text-success">
+            <p role="status" className="anim-fade-down mb-2 flex items-center gap-1.5 rounded-control border border-success/30 bg-success-soft px-3 py-1.5 text-[12.5px] font-medium text-success">
               <CheckCircle2 size={14} className="shrink-0" aria-hidden /> {assignedMsg}
             </p>
           )}
@@ -868,7 +868,7 @@ export function MeetingEditor({
                   onClick={() => handleAssign(i)}
                   loading={assigningIdx === i}
                   disabled={busy}
-                  className={cn("w-[92px]", t.task_id && "border-success/30 bg-success/10 text-success hover:bg-success/15")}
+                  className={cn("w-[92px]", t.task_id && "border-success/30 bg-success-soft text-success hover:bg-success/15")}
                   title={
                     t.task_id
                       ? "Görev oluşturuldu — güncelleyip tekrar bildirmek için tıklayın"
@@ -1019,7 +1019,7 @@ export function MeetingEditor({
               </div>
 
               {inviteMsg && (
-                <p role="status" className="anim-fade-down rounded-control border border-success/30 bg-success/10 px-3 py-2 text-[12.5px] font-medium text-ink">
+                <p role="status" className="anim-fade-down rounded-control border border-success/30 bg-success-soft px-3 py-2 text-[12.5px] font-medium text-ink">
                   {inviteMsg}
                 </p>
               )}

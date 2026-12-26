@@ -59,7 +59,7 @@ export function PhotoNudge({ name, colorHex }: { name: string; colorHex?: string
        düğme ve kapatma tek satıra sığmıyordu — metin dört satıra bölünüp
        düğme daralıyordu. Artık eylemler dar ekranda TEK BLOK hâlinde alt
        satıra iner ve sağa yaslanır; geniş ekranda görünüm aynı kalır. */
-    <div className="anim-fade-down mb-4 flex flex-wrap items-center gap-x-3 gap-y-2.5 rounded-card border border-brand-ring/40 bg-brand-soft/50 px-4 py-3">
+    <div className="anim-fade-down mb-4 flex flex-wrap items-center gap-x-3 gap-y-2.5 rounded-card border border-hairline bg-surface px-4 py-3 shadow-card">
       {/* Kişinin ŞU ANKİ hâli — davet soyut kalmasın. */}
       <PersonAvatar name={name} colorHex={colorHex ?? null} size="md" />
       <div className="min-w-0 flex-1 basis-40">

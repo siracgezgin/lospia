@@ -89,7 +89,7 @@ export function DashboardView({ dueSoonTasks, nameOf, people, today, error }: Pr
       {error && (
         <div
           role="alert"
-          className="mb-4 rounded-card border border-danger/30 bg-danger/5 px-4 py-3 text-[13.5px] text-ink"
+          className="mb-4 rounded-card border border-danger/30 bg-danger-soft px-4 py-3 text-[13.5px] text-ink"
         >
           {error}
         </div>

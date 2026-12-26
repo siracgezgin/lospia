@@ -116,7 +116,7 @@ export function ImageUploader({
   return (
     <div onDragOver={onDragOver} onDragLeave={onDragLeave} onDrop={onDrop}>
       {label && (
-        <span className="mb-1.5 block text-[12px] font-semibold uppercase tracking-[0.06em] text-muted">{label}</span>
+        <span className="mb-1.5 block text-[12.5px] font-semibold text-muted">{label}</span>
       )}
 
       {variant === "portrait" ? (

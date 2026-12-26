@@ -56,13 +56,13 @@ export function SiteSync({ button = false }: { button?: boolean }) {
         type="button"
         onClick={() => void run(true)}
         disabled={busy}
-        className="inline-flex h-8 items-center gap-1.5 rounded-control border border-line-strong bg-surface px-3 text-[13px] font-medium text-ink transition-all hover:bg-surface-hover disabled:opacity-60 pointer-coarse:h-10"
+        className="inline-flex h-8 items-center gap-1.5 rounded-control border border-line bg-surface px-3 text-[13px] font-medium text-ink transition-all hover:bg-surface-hover disabled:opacity-60 pointer-coarse:h-10"
       >
         <RefreshCw size={14} className={cn(busy && "animate-spin")} aria-hidden />
         {busy ? "Güncelleniyor" : "Siteden güncelle"}
       </button>
       {error && (
-        <p role="alert" className="basis-full rounded-control border border-danger/30 bg-danger/10 px-3 py-2 text-[13.5px] font-medium text-danger">{error}</p>
+        <p role="alert" className="basis-full rounded-control border border-danger/30 bg-danger-soft px-3 py-2 text-[13.5px] font-medium text-danger">{error}</p>
       )}
     </>
   );

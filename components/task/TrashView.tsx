@@ -175,7 +175,7 @@ export function TrashView({ tasks: initialTasks }: Props) {
         />
       ) : (
         <section className="anim-fade-up">
-          <h2 className="text-[12px] font-semibold uppercase tracking-[0.08em] text-subtle mb-2 tabular-nums">
+          <h2 className="text-[12.5px] font-semibold text-subtle mb-2 tabular-nums">
             Silinen görevler · {visible.length}
           </h2>
           <div className="bg-surface border border-line rounded-card shadow-card divide-y divide-hairline overflow-hidden">

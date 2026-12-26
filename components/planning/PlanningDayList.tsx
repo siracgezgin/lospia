@@ -142,7 +142,7 @@ export function PlanningDayList({
                     : "border-line bg-surface text-muted hover:border-line-strong hover:text-ink",
               )}
             >
-              <span className="text-[12px] font-semibold uppercase tracking-[0.06em]">
+              <span className="text-[12.5px] font-semibold">
                 {WEEKDAY_SHORT_TR[i]}
               </span>
               <span className="text-[13.5px] font-semibold tabular-nums">
@@ -159,12 +159,13 @@ export function PlanningDayList({
       </div>
       )}
 
-      {/* Gün adı TARİHTEN türer, dizinden değil: gün ölçeğinde dizi tek
-          elemanlı olduğu için `dayIdx` hep 0'dı ve hangi gün olursa olsun
-          "Pazartesi" yazıyordu. WEEKDAY_LONG_TR Pazartesi=0 sıralı. */}
-      <p className={cn("mb-2 px-0.5 font-medium text-muted", big ? "mb-3 text-[16px] font-semibold tracking-tight text-ink" : "text-[12.5px]")}>
-        {WEEKDAY_LONG_TR[(parseISO(iso).getDay() + 6) % 7]} · {format(parseISO(iso), "d MMMM yyyy", { locale: tr })}
-      </p>
+      {/* Gün kartında bu satır YAZILMAZ: pencerenin başlığı aynı günü zaten
+          söylüyor, altında ikinci kez okunuyordu. */}
+      {!singleDay && (
+        <p className="mb-2 px-0.5 text-[12.5px] font-medium text-muted">
+          {WEEKDAY_LONG_TR[(parseISO(iso).getDay() + 6) % 7]} · {format(parseISO(iso), "d MMMM yyyy", { locale: tr })}
+        </p>
+      )}
 
       <div className={z.gap}>
         {/* BOŞ GÜN ARTIK KONUŞUR. Üye görünümünde toplantısı olmayan gün
@@ -238,12 +239,12 @@ export function PlanningDayList({
                     olduğu karışıyordu (masaüstü ızgarasında ikisi de etiketli).
                     Aynı satır, aynı sözlük: NY üstte, IST altta. */}
                 <span className={cn("block font-semibold tabular-nums text-ink/75", z.slot)}>
-                  <span className={cn("mr-1 font-semibold uppercase tracking-[0.06em] text-ink/45", z.slotAway)}>{HOME_LABEL}</span>
+                  <span className={cn("mr-1 font-semibold text-ink/45", z.slotAway)}>{HOME_LABEL}</span>
                   {slot}
                 </span>
                 {ist && (
                   <span className={cn("block font-medium tabular-nums text-ink/50", z.slotAway)}>
-                    <span className="mr-1 uppercase tracking-[0.06em]">{AWAY_LABEL}</span>{ist}
+                    <span className="mr-1">{AWAY_LABEL}</span>{ist}
                   </span>
                 )}
               </span>
@@ -258,7 +259,7 @@ export function PlanningDayList({
                     isteğe bağlı) `??` ile boş dize döndürüyor ve başlığın
                     üstünde BOŞ bir satır bırakıyordu. Aynı dosyadaki kalem
                     düğmesi zaten `||` kullanıyor — iki yerde iki kural vardı. */}
-                <span className={cn("block font-semibold uppercase tracking-[0.08em] opacity-70", z.band, meta.title)}>
+                <span className={cn("block font-semibold opacity-70", z.band, meta.title)}>
                   {band?.label || meta.label}
                 </span>
                 {/* Tamamlanan toplantı YEŞİL + ÜSTÜ ÇİZİLİ — masaüstü
@@ -289,7 +290,7 @@ export function PlanningDayList({
           );
           const headCls = cn(
             "flex w-full items-start gap-2 text-left", z.pad,
-            outcome === "done" ? "bg-success/12" : outcome === "missed" ? "bg-danger/8" : meta.cell,
+            outcome === "done" ? "bg-success-soft" : outcome === "missed" ? "bg-danger-soft" : meta.cell,
             isAdmin && band && "pr-12",
           );
 

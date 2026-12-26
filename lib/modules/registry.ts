@@ -20,8 +20,12 @@
  * genel-bakış hub'ı. UI is Turkish; no technical enum values reach the user.
  */
 
-import type { LucideIcon } from "lucide-react";
-import { Archive, Boxes, Calculator, CalendarRange, Contact, FolderOpen, HandCoins, Kanban, LayoutDashboard, List, Mail, Package, ScrollText, Settings, ShieldCheck, Target, Trash2 } from "lucide-react";
+import {
+  AnnualGlyph, ArchiveGlyph, BoardGlyph, CalcGlyph, CalendarGlyph, ClockGlyph, ContactGlyph, CubeGlyph, DressGlyph,
+  FilesGlyph, GearGlyph, LayersGlyph, ListGlyph, MailGlyph, ReportGlyph, ShieldGlyph, TargetGlyph, TrashGlyph, WalletGlyph,
+  type AppIcon,
+} from "@/components/icons/glyphs";
+import { HUE } from "@/lib/design/hues";
 
 /** Kim GÖRÜR: "all" = tüm üyeler (düzenleme yetkisi ekran içinde isAdmin ile
  *  daralır — "herkes görsün, yönetici müdahale etsin"), "admin" = yalnız
@@ -42,7 +46,9 @@ export interface ModuleEntry {
   title: string;
   description: string;
   href: string;
-  icon: LucideIcon;
+  /** Modülün simgesi ve rengi — menü, sayfa başlığı ve dizin buradan okur. */
+  icon: AppIcon;
+  hex: string;
   access: ModuleAccess;
   group: ModuleGroup;
 }
@@ -60,7 +66,23 @@ export const MODULE_DIRECTORY: ModuleEntry[] = [
     title: "Calendar",
     description: "Tek takvim — haftalık toplantı ızgarası, ay ve yıl görünümü aynı ekranda.",
     href: "/planning",
-    icon: CalendarRange,
+    icon: CalendarGlyph,
+    hex: HUE.red,
+    access: "all",
+    group: "calisma",
+  },
+  /* ANNUAL PLAN — yıllık plan takvimi (Sıraç, 26.12.2026: "Sol menüde bir
+     başlık açar mısın, oraya da şuradaki gibi bize yıllık bir takvim ekle,
+     planlamamı buradan yapabilirim."). Calendar toplantıların takvimi; bu
+     ise yılın içerik planı (bülten · sosyal medya · kampanya · koleksiyon).
+     Adı Calendar'la karışmasın diye "Annual Plan". */
+  {
+    key: "annual-plan",
+    title: "Annual Plan",
+    description: "Yılın planı — bülten, sosyal medya, kampanya ve koleksiyon ay ay.",
+    href: "/annual-plan",
+    icon: AnnualGlyph,
+    hex: HUE.violet,
     access: "all",
     group: "calisma",
   },
@@ -71,7 +93,8 @@ export const MODULE_DIRECTORY: ModuleEntry[] = [
     title: "Board",
     description: "Görev panosu — sürükle-bırak durum takibi.",
     href: "/board",
-    icon: Kanban,
+    icon: BoardGlyph,
+    hex: HUE.blue,
     access: "all",
     group: "calisma",
   },
@@ -80,7 +103,8 @@ export const MODULE_DIRECTORY: ModuleEntry[] = [
     title: "List",
     description: "Tüm görevler tablo halinde — filtrele, sırala, düzenle.",
     href: "/list",
-    icon: List,
+    icon: ListGlyph,
+    hex: HUE.teal,
     access: "all",
     group: "calisma",
   },
@@ -89,7 +113,8 @@ export const MODULE_DIRECTORY: ModuleEntry[] = [
     title: "Reports",
     description: "Departman ve durum bazlı özetler, gecikme analizi.",
     href: "/dashboard",
-    icon: LayoutDashboard,
+    icon: ReportGlyph,
+    hex: HUE.orange,
     access: "all",
     group: "calisma",
   },
@@ -100,7 +125,8 @@ export const MODULE_DIRECTORY: ModuleEntry[] = [
     title: "Collection",
     description: "Üretim föyleri, kategoriler, ölçüler ve fotoğraflar.",
     href: "/collection",
-    icon: Boxes,
+    icon: DressGlyph,
+    hex: HUE.gold,
     access: "all",
     group: "urun",
   },
@@ -109,7 +135,8 @@ export const MODULE_DIRECTORY: ModuleEntry[] = [
     title: "Cost",
     description: "Ürün başına birim maliyet, kalem kalem: kumaş, dikim, fermuar, kalıp, genel giderler.",
     href: "/collection/maliyet",
-    icon: Calculator,
+    icon: CalcGlyph,
+    hex: HUE.teal,
     access: "all",
     group: "urun",
   },
@@ -118,7 +145,8 @@ export const MODULE_DIRECTORY: ModuleEntry[] = [
     title: "Payment Table",
     description: "Usta başına ödeme — hangi usta hangi ürünü dikti, ne kadar ödenecek.",
     href: "/collection/odeme",
-    icon: HandCoins,
+    icon: WalletGlyph,
+    hex: HUE.green,
     access: "all",
     group: "urun",
   },
@@ -135,7 +163,8 @@ export const MODULE_DIRECTORY: ModuleEntry[] = [
     title: "Goals",
     description: "Kişi başına aylık hedefler — bu ay, gelecek ay, sonraki ay.",
     href: "/goals",
-    icon: Target,
+    icon: TargetGlyph,
+    hex: HUE.magenta,
     access: "all",
     group: "calisma",
   },
@@ -150,7 +179,8 @@ export const MODULE_DIRECTORY: ModuleEntry[] = [
     title: "AF Teamwork",
     description: "Ekibin çalışma dosyaları — klasörler, tablolar ve dış bağlantılar.",
     href: "/documents",
-    icon: FolderOpen,
+    icon: FilesGlyph,
+    hex: HUE.orange,
     access: "all",
     group: "urun",
   },
@@ -160,9 +190,10 @@ export const MODULE_DIRECTORY: ModuleEntry[] = [
   {
     key: "newsletter",
     title: "Newsletter Plan",
-    description: "Haftalık bülten planı — her pazartesinin sırası, ürünleri ve story'si.",
+    description: "Haftalık bülten planı — her bültenin sırası, ürünleri ve story'si.",
     href: "/newsletter",
-    icon: Mail,
+    icon: MailGlyph,
+    hex: HUE.blue,
     access: "all",
     group: "urun",
   },
@@ -174,7 +205,8 @@ export const MODULE_DIRECTORY: ModuleEntry[] = [
     title: "Stock",
     description: "Market 212 İstanbul, Çeşme ve online stok tek yerde — satış, giriş, transfer, sayım.",
     href: "/stock",
-    icon: Package,
+    icon: CubeGlyph,
+    hex: HUE.green,
     /* ŞİMDİLİK YALNIZ YÖNETİCİ (Sıraç, 17.11.2026): "Aslı Hanım görüp
        onayladıktan sonra diğerlerine açabiliriz." Veri düzeyinde de kapalı
        (20240376). Açarken: burası "all", sayfa requireModuleMember,
@@ -187,7 +219,8 @@ export const MODULE_DIRECTORY: ModuleEntry[] = [
     title: "Product Data",
     description: "Sezon, usta ve hammadde — föyleri ve maliyeti besleyen tanımlar.",
     href: "/collection/veri",
-    icon: Boxes,
+    icon: LayersGlyph,
+    hex: HUE.olive,
     access: "all",
     group: "urun",
   },
@@ -204,7 +237,8 @@ export const MODULE_DIRECTORY: ModuleEntry[] = [
     title: "CRM",
     description: "Fihrist — selebriti, basın, VIP, outsource ve dış ekip tek rehberde.",
     href: "/crm",
-    icon: Contact,
+    icon: ContactGlyph,
+    hex: HUE.magenta,
     access: "all",
     group: "urun",
   },
@@ -218,7 +252,8 @@ export const MODULE_DIRECTORY: ModuleEntry[] = [
     title: "Admin Board",
     description: "Yönetici görünümü — sorumluya göre kolonlar ve gizli görevler.",
     href: "/admin-board",
-    icon: ShieldCheck,
+    icon: ShieldGlyph,
+    hex: HUE.navy,
     access: "admin",
     group: "yonetim",
   },
@@ -230,7 +265,8 @@ export const MODULE_DIRECTORY: ModuleEntry[] = [
     title: "Activity Log",
     description: "Kim, ne zaman, ne yaptı — tüm görev hareketleri.",
     href: "/activity",
-    icon: ScrollText,
+    icon: ClockGlyph,
+    hex: HUE.plum,
     access: "admin",
     group: "yonetim",
   },
@@ -239,7 +275,8 @@ export const MODULE_DIRECTORY: ModuleEntry[] = [
     title: "Archive",
     description: "Arşivlenen ve eski tamamlanmış görevler.",
     href: "/archive",
-    icon: Archive,
+    icon: ArchiveGlyph,
+    hex: HUE.olive,
     access: "admin",
     group: "yonetim",
   },
@@ -248,7 +285,8 @@ export const MODULE_DIRECTORY: ModuleEntry[] = [
     title: "Trash",
     description: "Silinen görevler — geri al ya da kalıcı sil.",
     href: "/trash",
-    icon: Trash2,
+    icon: TrashGlyph,
+    hex: HUE.red,
     access: "admin",
     group: "yonetim",
   },
@@ -257,7 +295,8 @@ export const MODULE_DIRECTORY: ModuleEntry[] = [
     title: "Settings",
     description: "Üyeler, davetler, departmanlar ve çalışma alanı.",
     href: "/settings",
-    icon: Settings,
+    icon: GearGlyph,
+    hex: HUE.slate,
     access: "admin",
     group: "yonetim",
   },

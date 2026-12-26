@@ -2,12 +2,16 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Crown, Plus, Search, UserRound } from "lucide-react";
+import { Plus, Search } from "lucide-react";
+import { CrownGlyph, PersonGlyph } from "@/components/icons/glyphs";
+import { HUE } from "@/lib/design/hues";
 import { Tile, TileGrid } from "@/components/ui/TileGrid";
 import { TextInput } from "@/components/ui/Field";
 import { Button } from "@/components/ui/Button";
 import { CustomerDialog } from "@/components/customers/CustomerDialog";
 import { TIERS, type CustomerTier } from "@/lib/customers/model";
+
+const TIER_HUES: Record<CustomerTier, string> = { "A+": HUE.gold, A: HUE.green, B: HUE.blue, C: HUE.violet, D: HUE.gray };
 
 /**
  * MÜŞTERİLER — giriş: katman kutucukları (tek tasarım dili) + arama.
@@ -48,7 +52,8 @@ export function CustomersHome({ counts, canMarkTop }: { counts: Record<string, n
             href={`/customers?t=${encodeURIComponent(t.key)}`}
             title={t.key}
             meta={meta(t.key, t.label)}
-            icon={t.key === "A+" ? Crown : UserRound}
+            icon={t.key === "A+" ? CrownGlyph : PersonGlyph}
+            colorHex={TIER_HUES[t.key]}
           />
         ))}
       </TileGrid>

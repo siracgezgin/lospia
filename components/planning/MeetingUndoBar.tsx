@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { RotateCcw, X } from "lucide-react";
 import { restoreMeeting, type MeetingSnapshot } from "@/lib/actions/planning";
+import { useKeyLabel } from "@/lib/utils/use-key-label";
 
 export type DeletedMeeting = MeetingSnapshot;
 
@@ -48,6 +49,7 @@ export function MeetingUndoBar({
 }) {
   const router = useRouter();
   const mounted = useMounted();
+  const keyLabel = useKeyLabel();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -108,7 +110,7 @@ export function MeetingUndoBar({
           {/* Kısayol ipucu YALNIZ klavyesi olan cihazda: dokunmatikte ⌘Z
               diye bir şey yok, yazmak yanıltıcı olurdu. */}
           <kbd className="ml-1 hidden rounded border border-white/30 px-1 text-[11px] font-medium leading-[16px] text-white/80 pointer-fine:inline">
-            ⌘Z
+            {keyLabel("Z")}
           </kbd>
         </button>
         <button

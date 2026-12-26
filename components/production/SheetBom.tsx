@@ -31,7 +31,7 @@ const CATEGORY_LABEL: Record<string, string> = {
 const cellInput =
   "h-8 rounded-none border-0 bg-transparent px-2 text-right tabular-nums shadow-none " +
   "hover:border-0 focus:border-0 focus:bg-surface focus:ring-2 focus:ring-inset focus:ring-brand-ring";
-const TH_CLS = "border border-line-strong px-2 py-1.5 text-[12px] font-semibold uppercase tracking-[0.06em] text-subtle";
+const TH_CLS = "border border-line-strong px-2 py-1.5 text-[12.5px] font-semibold text-subtle";
 
 /**
  * Reçete (BOM) — bir üründe hangi malzemeden ne kadar gidiyor.
@@ -80,7 +80,7 @@ export function SheetBom({ sheetId, rows, materials, canEdit }: Props) {
   return (
     <div className="space-y-2">
       {error && (
-        <p role="alert" className="anim-fade-down rounded-control border border-danger/30 bg-danger/10 px-3 py-2 text-[13px] font-medium text-danger">
+        <p role="alert" className="anim-fade-down rounded-control border border-danger/30 bg-danger-soft px-3 py-2 text-[13px] font-medium text-danger">
           {error}
         </p>
       )}
@@ -176,7 +176,7 @@ export function SheetBom({ sheetId, rows, materials, canEdit }: Props) {
               ))
             )}
             <tr className="bg-surface-muted">
-              <td colSpan={4} className="border border-line-strong px-2 py-1.5 text-[12px] font-semibold uppercase tracking-[0.06em] text-ink">
+              <td colSpan={4} className="border border-line-strong px-2 py-1.5 text-[12.5px] font-semibold text-ink">
                 Reçete toplamı (birim)
               </td>
               <td className="border border-line-strong px-2 py-1.5 text-right text-[13.5px] font-semibold tabular-nums text-ink">

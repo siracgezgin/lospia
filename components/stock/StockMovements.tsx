@@ -51,7 +51,7 @@ export function StockMovements({
       </div>
 
       {error && (
-        <p role="alert" className="mb-4 rounded-control border border-danger/30 bg-danger/10 px-3 py-2 text-[13.5px] font-medium text-danger">{error}</p>
+        <p role="alert" className="mb-4 rounded-control border border-danger/30 bg-danger-soft px-3 py-2 text-[13.5px] font-medium text-danger">{error}</p>
       )}
 
       {rows.length === 0 ? (
@@ -77,7 +77,7 @@ export function StockMovements({
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="truncate text-[14px] font-medium text-ink">{r.stock_products?.name ?? "—"}</span>
-                    <span className="rounded-full border border-line-strong px-2 py-0.5 text-[12px] font-medium tabular-nums text-ink">{r.size}</span>
+                    <span className="rounded-full border border-line px-2 py-0.5 text-[12px] font-medium tabular-nums text-ink">{r.size}</span>
                     <span className={cn("rounded-full px-2 py-0.5 text-[11.5px] font-semibold", kind?.tone)}>{kind?.label ?? r.kind}</span>
                   </div>
                   <p className="mt-0.5 truncate text-[12.5px] text-muted">{meta}</p>

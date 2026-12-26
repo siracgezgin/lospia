@@ -27,7 +27,7 @@ export default function AppError({
   return (
     <div className="flex min-h-full items-center justify-center p-6 sm:p-8">
       <div className="anim-fade-up w-full max-w-md rounded-card border border-hairline bg-surface p-6 text-center shadow-card sm:p-8">
-        <div className="mx-auto mb-4 grid h-10 w-10 place-items-center rounded-full bg-danger/10 text-danger">
+        <div className="mx-auto mb-4 grid h-10 w-10 place-items-center rounded-full bg-danger-soft text-danger">
           <AlertTriangle size={18} strokeWidth={1.75} aria-hidden />
         </div>
         <h2 className="text-[16px] font-semibold tracking-tight text-ink">Bu ekran açılamadı.</h2>

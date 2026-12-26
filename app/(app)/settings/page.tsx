@@ -3,6 +3,8 @@ import Link from "next/link";
 
 import { redirectToSignIn } from "@/lib/auth/session-redirect";
 import { WorkspaceNameEditor } from "@/components/settings/WorkspaceNameEditor";
+import { BriefcaseGlyph, CloudGlyph, NetworkGlyph, PeopleGlyph, PersonGlyph } from "@/components/icons/glyphs";
+import { HUE } from "@/lib/design/hues";
 import { MembersManager } from "@/components/settings/MembersManager";
 import { CreateAccountPanel } from "@/components/settings/CreateAccountPanel";
 import { DepartmentsManager } from "@/components/settings/DepartmentsManager";
@@ -43,7 +45,7 @@ export default async function SettingsPage() {
     return (
       <div className="w-full px-4 py-4 sm:px-6 lg:px-8">
         <h1 className="sr-only">Settings</h1>
-        <div className="max-w-lg rounded-card border border-warning/30 bg-warning/5 px-4 py-3.5">
+        <div className="max-w-lg rounded-card border border-warning/30 bg-warning-soft px-4 py-3.5">
           <p className="text-[13.5px] font-medium text-ink">Bu sayfayı yalnız yöneticiler düzenleyebilir.</p>
           <p className="mt-1 text-[13px] leading-relaxed text-muted">
             Adınızı, ünvanınızı ve fotoğrafınızı{" "}
@@ -225,6 +227,8 @@ export default async function SettingsPage() {
                 <div>
                 <SettingsSection
                   title="Ekip"
+                  icon={PeopleGlyph}
+                  hex={HUE.orange}
                   description="Roller, kullanıcı adları, bildirim e-postaları ve kişi kimlikleri (renk + fotoğraf). Görev kartları da kişinin rengini taşır — panoda kimin işi olduğu renkten okunur."
                   aside={<CountChip n={memberCount} birim="kişi" />}
                 >
@@ -260,6 +264,8 @@ export default async function SettingsPage() {
 
                 <SettingsSection
                   title="Departmanlar"
+                  icon={NetworkGlyph}
+                  hex={HUE.violet}
                   description="Görevleri departmanlara atayın. Üyeler birden fazla departmanda yer alabilir."
                 >
                   <DepartmentsManager
@@ -278,6 +284,8 @@ export default async function SettingsPage() {
               <div className="grid items-start gap-6 lg:grid-cols-2">
                 <SettingsSection
                   title="Profiliniz"
+                  icon={PersonGlyph}
+                  hex={HUE.navy}
                   aside={
                     <Link
                       href="/profile"
@@ -340,7 +348,7 @@ export default async function SettingsPage() {
                     olduğu için ikisi de kendiliğinden görünmez. Geri istenirse
                     bu bölümü geri koymak yeterli, veri kaybı yok. */}
 
-                <SettingsSection title="Çalışma alanı">
+                <SettingsSection title="Çalışma alanı" icon={BriefcaseGlyph} hex={HUE.teal}>
                   <dl className="divide-y divide-hairline">
                     <InfoRow label="İsim">
                       {isOwner && workspace ? (
@@ -362,6 +370,8 @@ export default async function SettingsPage() {
                   yedekleme haftada bir." Tek bölüm, tek iş: yedeği indir. */}
               <SettingsSection
                 title="Yedekleme"
+                icon={CloudGlyph}
+                hex={HUE.green}
                 description="Bütün kayıtlar ve yüklenen dosyalar tek bir .zip olarak iner."
               >
                 <BackupPanel last={lastBackup} />

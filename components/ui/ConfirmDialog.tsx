@@ -76,7 +76,7 @@ export function ConfirmDialog({
         <div
           className={cn(
             "mt-0.5 shrink-0 rounded-full p-2 ring-4",
-            isDanger ? "bg-danger/10 text-danger ring-danger/5" : "bg-brand-soft text-brand ring-brand-soft/40",
+            isDanger ? "bg-danger-soft text-danger ring-danger/5" : "bg-brand-soft text-brand ring-brand-soft/40",
           )}
         >
           {isDanger ? <AlertTriangle size={18} strokeWidth={1.75} /> : <HelpCircle size={18} strokeWidth={1.75} />}

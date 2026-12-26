@@ -152,7 +152,7 @@ export function TaskParticipantsPanel({
                 className={cn(
                   "flex items-center gap-2.5 px-3 py-2 text-[13.5px] transition-colors duration-150",
                   // Yeşil yalnız "tamamlandı" içindir — burada tam olarak o.
-                  p.completed ? "bg-success/5 hover:bg-success/10" : "bg-surface hover:bg-surface-hover",
+                  p.completed ? "bg-success-soft hover:bg-success/10" : "bg-surface hover:bg-surface-hover",
                 )}
               >
                 {/* Halka dili Pano'yla aynı: tamamlayanda yeşil, diğerinde yok. */}
@@ -174,7 +174,7 @@ export function TaskParticipantsPanel({
                 </div>
                 {/* Satır başına tek rozet: kişinin durumu. */}
                 {p.completed ? (
-                  <span className="inline-flex items-center gap-1 text-[12px] font-medium text-success bg-success/10 rounded-full px-2 py-0.5 whitespace-nowrap">
+                  <span className="inline-flex items-center gap-1 text-[12px] font-medium text-success bg-success-soft rounded-full px-2 py-0.5 whitespace-nowrap">
                     <Check size={11} aria-hidden /> Tamamladı
                   </span>
                 ) : (

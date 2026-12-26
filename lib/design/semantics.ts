@@ -20,6 +20,8 @@
 import type { CSSProperties } from "react";
 import type { TaskPriority, TaskStatus } from "@/types";
 import { hexOfColorKey, personStyles } from "@/lib/design/person-colors";
+import { HUE } from "@/lib/design/hues";
+import { CheckGlyph, ClipboardGlyph, ClockGlyph, ShieldGlyph, type AppIcon } from "@/components/icons/glyphs";
 import { addDaysISO, istanbulTodayISO } from "@/lib/utils/today";
 
 // ── Card visual style (category-driven, plus the reserved done style) ─────────
@@ -381,14 +383,15 @@ export const STATUS_TEXT_TONE: Record<TaskStatus, string> = {
   archived:    "text-[#596268]",
 };
 
-// Board column header tone, keyed by BoardColId. Single source of truth so the
-// "Kontrol / Onay" (mint) vs "Tamamlandı" (strong green) distinction is defined
-// once and reused by both the live and static Kanban columns.
-export const BOARD_COL_HEADER_TONE: Record<string, string> = {
-  yapilacak:    "text-muted",
-  devam_ediyor: "text-muted",
-  kontrol_onay: "text-[#2b854b]", // açık yeşil — onay öncesi (beyazda 4.61)
-  tamamlandi:   "text-[#1a6736]", // güçlü yeşil — bitti (6.91)
+/** Pano listelerinin kimliği — başlıktaki simge kutusu. Dört başlık aynı gri
+ *  yazıydı; ikisi açık/koyu yeşildi ve "Kontrol" ile "Tamamlandı" birbirine
+ *  karışıyordu. Şimdi her liste kendi simgesi ve rengiyle okunur (yeşil yine
+ *  YALNIZ "Tamamlandı"da). */
+export const BOARD_LIST_IDENTITY: Record<string, { icon: AppIcon; hex: string }> = {
+  yapilacak:    { icon: ClipboardGlyph, hex: HUE.slate },
+  devam_ediyor: { icon: ClockGlyph, hex: HUE.blue },
+  kontrol_onay: { icon: ShieldGlyph, hex: HUE.violet },
+  tamamlandi:   { icon: CheckGlyph, hex: HUE.green },
 };
 
 // Recharts fills for the status-distribution chart. Review is the soft light

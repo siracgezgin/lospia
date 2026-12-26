@@ -145,7 +145,7 @@ export function ManufacturerAccess({
         >
           <div className="space-y-4">
             {error && (
-              <p role="alert" className="anim-fade-down rounded-control border border-danger/30 bg-danger/10 px-3 py-2 text-[13px] font-medium text-danger">
+              <p role="alert" className="anim-fade-down rounded-control border border-danger/30 bg-danger-soft px-3 py-2 text-[13px] font-medium text-danger">
                 {error}
               </p>
             )}
@@ -180,7 +180,7 @@ export function ManufacturerAccess({
 
             {links.length > 0 && (
               <section>
-                <h3 className="mb-1.5 text-[12px] font-semibold uppercase tracking-[0.08em] text-subtle">
+                <h3 className="mb-1.5 text-[12.5px] font-semibold text-subtle">
                   Açılmış bağlantılar
                 </h3>
                 <ul className="space-y-1.5">

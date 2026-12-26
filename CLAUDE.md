@@ -35,6 +35,11 @@ app/
     home/               Ana Sayfa — giriş rotası (herkes): bana atananlar,
                         bugünün planı, role göre kısayol ızgarası
     planning/           haftalık toplantı takvimi (yazım admin-only; üye salt-okur)
+    annual-plan/        Annual Plan — yıllık plan (satır = ay, sütun = tür;
+                        dar ekranda ay ay). Sürükle-bırak + yerinde ekleme.
+                        Newsletter sütunu newsletter_weeks'ten okunur/yazılır
+                        (ikinci kopya YOK); öteki üçü year_plan_items. 2027
+                        verisi: scripts/sql/ (elle; DEPOYA GİRMEZ, depo herkese açık)
     board/ admin-board/ Kanban (+ yönetici görünümü)
     list/               table view
     tasks/[id]/         task detail (+ @modal intercepted drawer)
@@ -55,7 +60,8 @@ app/
                         Başvurunun tamamı workspace_contacts.metadata.kolektif
                         alanında; şema lib/crm/kolektif.ts, CRM satırının
                         altında KolektifBasvuruDetayi ile açılır
-components/             alan başına klasör (ui/ = paylaşılan primitifler —
+components/             icons/ = AF simge seti + IconTile; office/ = Excel/Word kabuğu;
+                        alan başına klasör (ui/ = paylaşılan primitifler —
                         TileGrid.tsx TEK giriş deseni: Pano kişi kartı dili
                         Collection, AF Teamwork ve Library'de aynen tekrar eder;
                         planning/ board/ task/ collection/ production/ finance/
@@ -95,6 +101,27 @@ types/
   düzeni İCAT ETME; solda ayrı gezinme paneli açma; "muhasebeci gibi" alt alta
   select dizme. Süzgeç kuralı: **başlık · tür · departman**, fazlası satırın
   içinde yazar.
+- **RENK VE ETİKET DİLİ (Sıraç, 26.12.2026: "amatörce duruyor").** Etiketler
+  CÜMLE DÜZENİNDE yazılır, `uppercase` KULLANMA: sayfa `lang="tr"` olduğu için
+  İngilizce adlar "OPERATİONS", "OFFİCE" diye bozuluyordu (istisna: baskı föyü,
+  bülten önizlemesi). Uyarı/durum zemini `bg-*-soft` jetonudur (mat); `bg-*/10`
+  gibi yarı saydam dolgu kanvasla karışıp çamurlaşır. Kişi/kategori pasteli
+  `personStyles` merdiveninden gelir. Seçili sekme/çip `bg-brand-soft
+  text-brand-strong` — siyah dolgu değil. Kutucukta koyu üst şerit YOK.
+- **SİMGE DİLİ (Sıraç, 26.12.2026: "ayırt edilebilir olsun renkler ve premium
+  simge olsun ki anlaşılsın").** İki ses: KİMLİK (modül, kategori, dosya türü,
+  bölüm) `components/icons/glyphs` setinden ve `IconTile` renkli kutusunda;
+  EYLEM (ekle, düzenle, ara, sil) lucide'in ince çizgisiyle. KİŞİ YUVARLAK,
+  NESNE KÖŞELİ. Aynı şey her yerde aynı simge + aynı renk: modülünki
+  `MODULE_DIRECTORY`'dedir (`icon`, `hex`), başka yerde elle seçme; renk
+  `lib/design/hues`ten gelir. Yan yana iki kutuya komşu ton verme.
+- **LİSTE = TRELLO (Sıraç, 26.12.2026).** Annual Plan ve Board: sütun bir
+  liste kabı, kayıt üstünde duran kart, kartın TAMAMI sürüklenir (tutamaç
+  yok), sürüklerken kart hafif eğilir ve düşeceği yerde boşluk açılır, listenin
+  altında hep görünen "Kart ekle / Görev ekle" durur.
+- **EXCEL VE WORD EKRANI TAM EKRANDIR** (`components/office/Office`): başlık
+  çubuğu → sekmeler → şerit → içerik → durum çubuğu; renkler Office'in kendi
+  yeşili/mavisi. Şeride işlevsiz düğme koyma.
 - Giriş rotası /home (Ana Sayfa) — tüm roller. İçerik "bugün ne yapacağım?":
   işler ZAMANA göre gruplu (Gecikmiş · Bugün · Bu hafta · Sonrası · Tarihsiz)
   + bugünün ve haftanın toplantıları. KISAYOL IZGARASI YOK (2026-08-29:

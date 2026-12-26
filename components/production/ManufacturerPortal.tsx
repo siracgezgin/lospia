@@ -56,7 +56,7 @@ const LONG_FIELDS: { key: string; label: string }[] = [
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="rounded-card border border-hairline bg-surface p-4">
-      <h2 className="mb-2.5 text-[12px] font-semibold uppercase tracking-[0.08em] text-subtle">{title}</h2>
+      <h2 className="mb-2.5 text-[12.5px] font-semibold text-subtle">{title}</h2>
       {children}
     </section>
   );
@@ -94,7 +94,7 @@ export function ManufacturerPortal({ token, data }: { token: string; data: Porta
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6">
       <header className="mb-5">
-        <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-subtle">Aslı Filinta · Üretim Föyü</p>
+        <p className="text-[12.5px] font-semibold text-subtle">Aslı Filinta · Üretim Föyü</p>
         <h1 className="mt-1 text-xl font-semibold tracking-tight text-ink sm:text-2xl">
           {String(sheet.title ?? "Üretim Föyü")}
         </h1>
@@ -142,7 +142,7 @@ export function ManufacturerPortal({ token, data }: { token: string; data: Porta
             <div className="-mx-1 overflow-x-auto px-1">
               <table className="w-full min-w-[420px] text-[13.5px]">
                 <thead>
-                  <tr className="border-b border-hairline text-left text-[12px] uppercase tracking-[0.06em] text-subtle">
+                  <tr className="border-b border-hairline text-left text-[12.5px] text-subtle">
                     <th className="py-1.5 pr-3 font-semibold">Malzeme</th>
                     <th className="py-1.5 pr-3 font-semibold">Birim</th>
                     <th className="py-1.5 pr-3 text-right font-semibold">Miktar</th>
@@ -194,12 +194,12 @@ export function ManufacturerPortal({ token, data }: { token: string; data: Porta
               önerisi, teslim süresi. Ekibe iletilir; föy sizin yazdığınızla değişmez.
             </p>
             {error && (
-              <p role="alert" className="mb-2 rounded-control border border-danger/30 bg-danger/10 px-3 py-2 text-[13px] font-medium text-danger">
+              <p role="alert" className="mb-2 rounded-control border border-danger/30 bg-danger-soft px-3 py-2 text-[13px] font-medium text-danger">
                 {error}
               </p>
             )}
             {sent && (
-              <p role="status" className="mb-2 flex items-center gap-1.5 rounded-control border border-success/30 bg-success/10 px-3 py-2 text-[13px] font-medium text-success">
+              <p role="status" className="mb-2 flex items-center gap-1.5 rounded-control border border-success/30 bg-success-soft px-3 py-2 text-[13px] font-medium text-success">
                 <CheckCircle2 size={14} aria-hidden /> Notunuz iletildi.
               </p>
             )}

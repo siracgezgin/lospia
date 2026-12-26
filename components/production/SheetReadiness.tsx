@@ -57,10 +57,10 @@ export function SheetReadiness({ sheetId, checks, confirmedAt, confirmedByName, 
       className={cn(
         "mb-4 overflow-hidden rounded-card border",
         confirmed
-          ? "border-success/30 bg-success/10"
+          ? "border-success/30 bg-success-soft"
           : complete
             ? "border-line bg-surface"
-            : "border-warning/30 bg-warning/10",
+            : "border-warning/30 bg-warning-soft",
       )}
     >
       {/* Telefonda metin TAM GENİŞLİK, düğmeler alt satıra iner. Aksi hâlde
@@ -142,7 +142,7 @@ export function SheetReadiness({ sheetId, checks, confirmedAt, confirmedByName, 
       </div>
 
       {error && (
-        <p role="alert" className="border-t border-danger/30 bg-danger/10 px-3.5 py-2 text-[13px] font-medium text-danger">
+        <p role="alert" className="border-t border-danger/30 bg-danger-soft px-3.5 py-2 text-[13px] font-medium text-danger">
           {error}
         </p>
       )}

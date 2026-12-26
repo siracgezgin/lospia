@@ -9,9 +9,9 @@ import type { OrderReviewCurrency, OrderReviewDecision } from "@/types";
 /** Excel'deki açılır listenin dört değeri — aynı sıra, aynı yazım. */
 export const DECISIONS: { key: OrderReviewDecision; label: string; tone: string }[] = [
   { key: "degerlendirmede", label: "Değerlendirmede", tone: "bg-surface-sunken text-muted" },
-  { key: "onaylandi", label: "Onaylandı", tone: "bg-success/12 text-success" },
-  { key: "revize", label: "Revize", tone: "bg-warning/15 text-warning" },
-  { key: "reddedildi", label: "Reddedildi", tone: "bg-danger/10 text-danger" },
+  { key: "onaylandi", label: "Onaylandı", tone: "bg-success-soft text-success" },
+  { key: "revize", label: "Revize", tone: "bg-warning-soft text-warning" },
+  { key: "reddedildi", label: "Reddedildi", tone: "bg-danger-soft text-danger" },
 ];
 
 export const CURRENCIES: OrderReviewCurrency[] = ["TL", "USD", "EUR", "GBP"];

@@ -9,6 +9,7 @@ import { Suspense } from "react";
 import { MobileNav } from "@/components/layout/MobileNav";
 import { NavMemory } from "@/components/layout/NavMemory";
 import { pickDisplayEmail } from "@/lib/utils/display-identity";
+import { hexOfColorKey } from "@/lib/design/person-colors";
 import { AlertTriangle, Lock } from "lucide-react";
 import type { Workspace, Notification, WorkspaceRole } from "@/types";
 
@@ -183,6 +184,7 @@ export default async function AppLayout({
           userEmail={displayEmail}
           userAvatarUrl={profile?.avatar_url ?? null}
           userJobTitle={membership?.job_title ?? null}
+          userColorHex={hexOfColorKey(membership?.color_key)}
           notifications={notifications}
           deadTaskIds={deadTaskIds}
           userRole={userRole}
@@ -222,7 +224,7 @@ export default async function AppLayout({
           ) : provisionError ? (
             <div className="flex min-h-full items-center justify-center p-6 sm:p-8">
               <div className="w-full max-w-md rounded-card border border-hairline bg-surface p-6 text-center shadow-card sm:p-8">
-                <div className="mx-auto mb-4 grid h-10 w-10 place-items-center rounded-full bg-danger/10 text-danger">
+                <div className="mx-auto mb-4 grid h-10 w-10 place-items-center rounded-full bg-danger-soft text-danger">
                   <AlertTriangle size={18} strokeWidth={1.75} aria-hidden />
                 </div>
                 <h2 className="text-[16px] font-semibold tracking-tight text-ink">

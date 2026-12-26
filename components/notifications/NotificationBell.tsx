@@ -110,7 +110,7 @@ export function NotificationBell({ unreadCount: initialCount, notifications = []
   }
 
   const errorRow = error && (
-    <p role="alert" className="border-b border-hairline bg-danger/8 px-4 py-2 text-[12.5px] leading-snug text-danger">
+    <p role="alert" className="border-b border-hairline bg-danger-soft px-4 py-2 text-[12.5px] leading-snug text-danger">
       {error}
     </p>
   );
@@ -192,7 +192,7 @@ export function NotificationBell({ unreadCount: initialCount, notifications = []
             key={n.id}
             className={cn(
               "flex items-start gap-2.5 border-b border-hairline px-4 py-2.5 transition-colors duration-150 last:border-b-0",
-              showUnread ? "bg-info/5" : "bg-surface",
+              showUnread ? "bg-info-soft" : "bg-surface",
               !dead && "hover:bg-surface-hover",
             ) + " " + accent}
           >

@@ -80,7 +80,7 @@ export function BackupPanel({ last }: { last: LastBackup | null }) {
       <div
         className={cn(
           "flex flex-col gap-3 rounded-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between",
-          stale ? "border border-warning/30 bg-warning/5" : "bg-surface-muted",
+          stale ? "border border-warning/30 bg-warning-soft" : "bg-surface-muted",
         )}
       >
         <div className="flex items-start gap-3">

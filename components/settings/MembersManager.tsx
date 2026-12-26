@@ -268,7 +268,7 @@ export function MembersManager({
       {error && (
         <div
           role="alert"
-          className="anim-fade-down flex items-start justify-between gap-3 rounded-control border border-danger/25 bg-danger/8 px-3 py-2 text-[13px] leading-relaxed text-danger"
+          className="anim-fade-down flex items-start justify-between gap-3 rounded-control border border-danger/25 bg-danger-soft px-3 py-2 text-[13px] leading-relaxed text-danger"
         >
           <span className="min-w-0 break-words py-1">{error}</span>
           <IconButton
@@ -286,7 +286,7 @@ export function MembersManager({
       {notice && !error && (
         <p
           role="status"
-          className="anim-fade-down inline-flex items-center gap-1.5 rounded-control bg-success/10 px-3 py-1.5 text-[12.5px] font-medium text-success"
+          className="anim-fade-down inline-flex items-center gap-1.5 rounded-control bg-success-soft px-3 py-1.5 text-[12.5px] font-medium text-success"
         >
           <Check size={14} aria-hidden /> {notice}
         </p>
@@ -311,7 +311,7 @@ export function MembersManager({
 
       {/* Palet tükendiyse iki kişi aynı rengi paylaşır — sessizce yapılmaz. */}
       {clashes.length > 0 && (
-        <p className="rounded-control border border-warning/30 bg-warning/5 px-3 py-2 text-[12.5px] leading-relaxed text-ink">
+        <p className="rounded-control border border-warning/30 bg-warning-soft px-3 py-2 text-[12.5px] leading-relaxed text-ink">
           Otomatik atama şu kişilere aynı rengi verdi:{" "}
           <strong className="font-semibold">{clashes.map((n) => n.join(" / ")).join(" · ")}</strong>.
           Kişiyi düzenleyip başka bir renk verebilirsiniz.
@@ -464,7 +464,7 @@ export function MembersManager({
           are shown here so an owner can revoke them; no new ones can be added. */}
       {isOwner && visibleGrants.length > 0 && (
         <div className="pt-2">
-          <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-subtle">Bekleyen eski erişimler</p>
+          <p className="text-[12.5px] font-semibold text-subtle">Bekleyen eski erişimler</p>
           <p className="mt-1 text-[12.5px] leading-relaxed text-muted">
             Bu kayıtlar artık kullanılmıyor; kaldırabilirsiniz.
           </p>

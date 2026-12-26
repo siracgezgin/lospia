@@ -45,7 +45,7 @@ export function TaskEffortPanel({ taskId, effortSize, status, participantCount, 
 
       {/* Effort selector — segment düğmeleri; seçili olan marka dolgusu alır. */}
       <div>
-        <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-subtle mb-1.5">Efor</p>
+        <p className="text-[12.5px] font-semibold text-subtle mb-1.5">Efor</p>
         <div className="flex gap-2" role="group" aria-label="Efor">
           {EFFORT_OPTIONS.map((e) => (
             <button
@@ -72,7 +72,7 @@ export function TaskEffortPanel({ taskId, effortSize, status, participantCount, 
 
       {/* Stage-aware points state — durum renkleri token'dan (warning / success). */}
       {status === "review" && (
-        <div className="anim-fade-up flex items-start gap-2 rounded-control bg-warning/10 border border-warning/30 px-3 py-2.5">
+        <div className="anim-fade-up flex items-start gap-2 rounded-control bg-warning-soft border border-warning/30 px-3 py-2.5">
           <Clock3 size={14} className="text-warning mt-0.5 shrink-0" aria-hidden />
           <p className="text-[13px] leading-relaxed text-ink">
             Kontrol / Onay aşamasında. Onaylandığında{" "}
@@ -84,7 +84,7 @@ export function TaskEffortPanel({ taskId, effortSize, status, participantCount, 
 
       {status === "done" && (
         earned.length > 0 ? (
-          <div className="anim-fade-up rounded-control bg-success/10 border border-success/25 px-3 py-2.5 space-y-1">
+          <div className="anim-fade-up rounded-control bg-success-soft border border-success/25 px-3 py-2.5 space-y-1">
             <p className="text-[13px] font-medium text-success flex items-center gap-1.5">
               <Sparkles size={13} aria-hidden /> Kazanılan puan
             </p>

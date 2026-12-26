@@ -7,6 +7,11 @@ import { ChevronDown, LogOut, Mail, Shield, Settings, UserRound, Bell } from "lu
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { GlobalSearch } from "@/components/search/GlobalSearch";
 import { PersonAvatar } from "@/components/ui/PersonAvatar";
+import { IconTile } from "@/components/icons/IconTile";
+import { BookGlyph, CheckGlyph, HomeGlyph, PersonGlyph, type AppIcon } from "@/components/icons/glyphs";
+import { HUE } from "@/lib/design/hues";
+import { getModuleEntry } from "@/lib/modules/registry";
+import { NAV_DIRECTORY } from "@/lib/nav/app-nav";
 import { getPersonDisplayName } from "@/lib/utils/person-display";
 import { ROLE_LABELS, personTitle } from "@/lib/utils/roles";
 import { canManageSettings } from "@/lib/auth/permissions";
@@ -23,51 +28,66 @@ interface Props {
   userAvatarUrl?: string | null;
   /** workspace_members.job_title — rol yerine bunu yazarız (bkz. personTitle). */
   userJobTitle?: string | null;
+  /** Kişinin Ayarlar'da seçilmiş rengi — panodaki ve takvimdeki ile aynı. */
+  userColorHex?: string | null;
   notifications?: Notification[];
   deadTaskIds?: string[];
   userRole?: WorkspaceRole;
 }
 
-// Page-context titles. Header shows WHERE you are; the sidebar owns brand/workspace.
-// Adlar sidebar etiketleriyle BİREBİR aynı olmalı (tek terminoloji kuralı).
-const PAGE_TITLES: { match: (p: string) => boolean; title: string }[] = [
-  { match: (p) => p.startsWith("/home"), title: "Home Page" },
-  { match: (p) => p.startsWith("/admin-board"), title: "Admin Board" },
-  { match: (p) => p.startsWith("/board"), title: "Board" },
-  { match: (p) => p.startsWith("/planning"), title: "Calendar" },
-  { match: (p) => p.startsWith("/list"), title: "List" },
-  { match: (p) => p.startsWith("/goals"), title: "Goals" },
-  /* Raporlar List yüzeyinin son SEKMESİDİR ama kendi adı vardır: dizinde
-     (MODULE_DIRECTORY) ve sayfanın metadata.title'ında "Reports" yazıyor.
-     Başlık "List" derken kart "Reports" diyordu — kullanıcı "Reports"a
-     tıklayıp "List" yazan bir ekrana düşüyordu (tek terminoloji kuralı).
-     Menüde yine List satırı yanar (bkz. lib/nav/app-nav → ROUTE_OWNER):
-     yüzey aynı, ekranın adı kendi adı. */
-  { match: (p) => p.startsWith("/dashboard"), title: "Reports" },
+interface PageTitle {
+  /** Adresin başlangıcı — ilk eşleşen kazanır, dar olan üstte durur. */
+  at: string;
+  title: string;
+  icon: AppIcon;
+  hex: string;
+}
+
+/** Dizinde kaydı olan ekran: ad, simge ve renk registry'den gelir — başlık,
+ *  sol menü ve Operation Modules AYRIŞAMAZ (tek terminoloji kuralı). `title`
+ *  yalnız bir modülün alt sayfası kendi adını taşıyorsa verilir. */
+function page(at: string, key: string, title?: string): PageTitle {
+  const m = getModuleEntry(key);
+  return { at, title: title ?? m.title, icon: m.icon, hex: m.hex };
+}
+
+/** Başlık NEREDE olduğunu söyler; marka ve çalışma alanı sol menüdedir. */
+const PAGE_TITLES: PageTitle[] = [
+  { at: "/home", title: "Home Page", icon: HomeGlyph, hex: HUE.brand },
+  page("/admin-board", "admin-board"),
+  page("/board", "board"),
+  page("/planning", "planning"),
+  page("/annual-plan", "annual-plan"),
+  page("/list", "list"),
+  page("/goals", "goals"),
+  /* Raporlar List yüzeyinin son SEKMESİDİR ama kendi adı vardır: başlık "List"
+     derken kart "Reports" diyordu — kullanıcı "Reports"a tıklayıp "List" yazan
+     bir ekrana düşüyordu. Menüde yine List satırı yanar (bkz. lib/nav/app-nav
+     → ROUTE_OWNER): yüzey aynı, ekranın adı kendi adı. */
+  page("/dashboard", "dashboard"),
   /* Kişi bazlı tek sayfa rapor — /reports/[id]. Eşleşme yoktu ve başlık
      çubuğu bomboş çiziliyordu. */
-  { match: (p) => p.startsWith("/reports"), title: "Person Report" },
-  // "/collection/maliyet" kendi adını taşır — sıra önemli (startsWith).
-  { match: (p) => p.startsWith("/collection/maliyet"), title: "Cost" },
-  { match: (p) => p.startsWith("/collection/veri"), title: "Product Data" },
-  { match: (p) => p.startsWith("/collection/odeme"), title: "Payment Table" },
-  { match: (p) => p.startsWith("/collection/siparis"), title: "Order Review" },
-  { match: (p) => p.startsWith("/collection"), title: "Collection" },
-  { match: (p) => p.startsWith("/production"), title: "Production Sheet" },
-  { match: (p) => p.startsWith("/modules"), title: "Operation Modules" },
-  { match: (p) => p.startsWith("/documents"), title: "AF Teamwork" },
-  { match: (p) => p.startsWith("/sheets"), title: "AF Teamwork" },
-  { match: (p) => p.startsWith("/newsletter"), title: "Newsletter Plan" },
-  { match: (p) => p.startsWith("/stock"), title: "Stock" },
-  { match: (p) => p.startsWith("/crm"), title: "CRM" },
-  { match: (p) => p.startsWith("/customers"), title: "Customers" },
-  { match: (p) => p.startsWith("/activity"), title: "Activity Log" },
-  { match: (p) => p.startsWith("/profile"), title: "Profile" },
-  { match: (p) => p.startsWith("/rules"), title: "Rules" },
-  { match: (p) => p.startsWith("/archive"), title: "Archive" },
-  { match: (p) => p.startsWith("/trash"), title: "Trash" },
-  { match: (p) => p.startsWith("/settings"), title: "Settings" },
-  { match: (p) => p.startsWith("/tasks/"), title: "Task" },
+  page("/reports", "dashboard", "Person Report"),
+  page("/collection/maliyet", "maliyet"),
+  page("/collection/veri", "collection-data"),
+  page("/collection/odeme", "odeme"),
+  page("/collection/siparis", "collection", "Order Review"),
+  page("/collection", "collection"),
+  page("/production", "collection", "Production Sheet"),
+  { at: NAV_DIRECTORY.href, title: NAV_DIRECTORY.label, icon: NAV_DIRECTORY.icon, hex: NAV_DIRECTORY.hex },
+  page("/documents", "documents"),
+  page("/sheets", "documents"),
+  page("/newsletter", "newsletter"),
+  page("/stock", "stock"),
+  page("/crm", "crm"),
+  page("/customers", "crm", "Customers"),
+  page("/activity", "activity"),
+  { at: "/profile", title: "Profile", icon: PersonGlyph, hex: HUE.navy },
+  { at: "/rules", title: "Rules", icon: BookGlyph, hex: HUE.blue },
+  page("/archive", "archive"),
+  page("/trash", "trash"),
+  page("/settings", "settings"),
+  { at: "/tasks/", title: "Task", icon: CheckGlyph, hex: HUE.teal },
 ];
 
 /**
@@ -90,12 +110,14 @@ function ProfileMenu({
   role,
   photoUrl,
   jobTitle,
+  colorHex,
 }: {
   displayName: string;
   email: string | null;
   role: WorkspaceRole;
   photoUrl: string | null;
   jobTitle: string | null;
+  colorHex: string | null;
 }) {
   /* Rol bir YETKİ bilgisidir. Ünvan yazılmışsa o görünür; yazılmamışsa rol
      yalnız yöneticiye çıkar (bkz. lib/utils/roles.ts → personTitle). */
@@ -138,7 +160,7 @@ function ProfileMenu({
         aria-label={`Hesap menüsü — ${displayName}`}
         title={subtitle ? `${displayName} · ${subtitle}` : displayName}
       >
-        <PersonAvatar name={displayName} photoUrl={photoUrl} size="sm" />
+        <PersonAvatar name={displayName} photoUrl={photoUrl} colorHex={colorHex} size="sm" />
         <div className="hidden flex-col text-left leading-tight sm:flex">
           <span className="max-w-[160px] truncate text-[13px] font-medium text-ink">{displayName}</span>
           {subtitle && <span className="max-w-[160px] truncate text-[12px] text-subtle">{subtitle}</span>}
@@ -156,7 +178,7 @@ function ProfileMenu({
         >
           {/* Kimlik — ad + e-posta. Rol aşağıda BİR kez yazar. */}
           <div className="flex items-center gap-3 border-b border-line bg-surface-muted/60 px-4 py-3.5">
-            <PersonAvatar name={displayName} photoUrl={photoUrl} size="md" />
+            <PersonAvatar name={displayName} photoUrl={photoUrl} colorHex={colorHex} size="md" />
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold text-ink">{displayName}</p>
               <p className="flex items-center gap-1.5 truncate text-[12px] text-subtle">
@@ -225,10 +247,10 @@ function MenuLink({
 }
 
 export function AppHeader({
-  unreadCount, userId, userName, userEmail, userAvatarUrl = null, userJobTitle = null, notifications = [], deadTaskIds = [], userRole = "member",
+  unreadCount, userId, userName, userEmail, userAvatarUrl = null, userJobTitle = null, userColorHex = null, notifications = [], deadTaskIds = [], userRole = "member",
 }: Props) {
   const pathname = usePathname();
-  const title = PAGE_TITLES.find((t) => t.match(pathname))?.title ?? "";
+  const current = PAGE_TITLES.find((t) => pathname.startsWith(t.at));
   const displayName = getPersonDisplayName(userName ?? userEmail ?? null);
 
   /* Telefonda profil kartı ÇİZİLMEZ: kimlik satırları (Profilim · Çıkış yap)
@@ -246,17 +268,17 @@ export function AppHeader({
        z-30'daydı ve DOM'da sonra geldiği için profil menüsünün ÜSTÜNE
        çiziliyordu — menü kırpılmış görünüyordu (2026-08-20 geri bildirimi). */
     <header className="relative z-40 flex h-14 shrink-0 items-center justify-between border-b border-hairline bg-surface px-4 sm:px-5">
-      <div className="flex min-w-0 items-center gap-2.5">
-        {/* key={pathname} — rota değişince başlık yumuşakça belirir.
-            Eşleşme yoksa BOŞ bir <h1> çizilmez: ekran okuyucuya adsız başlık
-            duyuruluyordu. */}
-        {title && (
-          <h1
-            key={pathname}
-            className="anim-fade truncate text-[15px] font-semibold tracking-tight text-ink sm:text-[17px]"
-          >
-            {title}
-          </h1>
+      {/* key={pathname} — rota değişince başlık yumuşakça belirir.
+          Eşleşme yoksa BOŞ bir <h1> çizilmez: ekran okuyucuya adsız başlık
+          duyuruluyordu. Simge, sol menüde az önce basılan kutunun aynısıdır. */}
+      <div className="flex min-w-0 items-center">
+        {current && (
+          <div key={pathname} className="anim-fade flex min-w-0 items-center gap-2.5 sm:gap-3">
+            <IconTile icon={current.icon} hex={current.hex} />
+            <h1 className="truncate text-[16px] font-semibold tracking-tight text-ink sm:text-[18px]">
+              {current.title}
+            </h1>
+          </div>
         )}
       </div>
 
@@ -274,6 +296,7 @@ export function AppHeader({
             role={userRole}
             photoUrl={userAvatarUrl}
             jobTitle={userJobTitle}
+            colorHex={userColorHex}
           />
         </div>
       </div>

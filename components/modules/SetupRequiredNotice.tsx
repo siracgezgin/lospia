@@ -32,7 +32,7 @@ export function SetupRequiredNotice({
     <div
       role="status"
       className={cn(
-        "anim-fade-down flex items-start gap-2.5 rounded-card border border-warning/30 bg-warning/8",
+        "anim-fade-down flex items-start gap-2.5 rounded-card border border-warning/30 bg-warning-soft",
         isBlock ? "px-5 py-4" : "px-4 py-3",
       )}
     >

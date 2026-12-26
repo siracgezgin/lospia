@@ -88,13 +88,13 @@ export function TaskReviewChain({
     if (!canSend || defaultChainCount === 0) return null;
     return (
       <section className="rounded-card border border-hairline bg-surface p-4 shadow-card">
-        <h2 className="mb-1.5 text-[12px] font-semibold uppercase tracking-[0.08em] text-subtle">Kontrol</h2>
+        <h2 className="mb-1.5 text-[12.5px] font-semibold text-subtle">Kontrol</h2>
         <p className="mb-2.5 text-[13px] leading-relaxed text-muted">
           İşi bitirdiğinizde kontrole gönderin. İsterseniz önce bir ekip arkadaşınız
           çapraz kontrol etsin; sonra sabit kuyruk devreye girer.
         </p>
         {error && (
-          <p role="alert" className="mb-2 rounded-control border border-danger/30 bg-danger/10 px-3 py-2 text-[13px] font-medium text-danger">
+          <p role="alert" className="mb-2 rounded-control border border-danger/30 bg-danger-soft px-3 py-2 text-[13px] font-medium text-danger">
             {error}
           </p>
         )}
@@ -122,10 +122,10 @@ export function TaskReviewChain({
 
   return (
     <section className="rounded-card border border-hairline bg-surface p-4 shadow-card">
-      <h2 className="mb-2 text-[12px] font-semibold uppercase tracking-[0.08em] text-subtle">Kontrol zinciri</h2>
+      <h2 className="mb-2 text-[12.5px] font-semibold text-subtle">Kontrol zinciri</h2>
 
       {error && (
-        <p role="alert" className="mb-2 rounded-control border border-danger/30 bg-danger/10 px-3 py-2 text-[13px] font-medium text-danger">
+        <p role="alert" className="mb-2 rounded-control border border-danger/30 bg-danger-soft px-3 py-2 text-[13px] font-medium text-danger">
           {error}
         </p>
       )}
@@ -139,7 +139,7 @@ export function TaskReviewChain({
               key={s.id}
               className={cn(
                 "flex items-start gap-2 rounded-control border px-2.5 py-2",
-                done ? "border-success/30 bg-success/8" : isCurrent ? "border-brand-ring bg-brand-soft/30" : "border-hairline",
+                done ? "border-success/30 bg-success-soft" : isCurrent ? "border-brand-ring bg-brand-soft/30" : "border-hairline",
               )}
             >
               {done ? (

@@ -160,7 +160,7 @@ export function LoginForm({ initialEmail = "" }: { initialEmail?: string }) {
         {error && (
           <div
             role="alert"
-            className="anim-fade-down flex items-start gap-2 rounded-control border border-danger/25 bg-danger/8 px-3 py-2.5 text-[13px] leading-relaxed text-danger"
+            className="anim-fade-down flex items-start gap-2 rounded-control border border-danger/25 bg-danger-soft px-3 py-2.5 text-[13px] leading-relaxed text-danger"
           >
             <AlertCircle size={14} strokeWidth={2} className="mt-0.5 shrink-0" aria-hidden />
             <span>{error}</span>

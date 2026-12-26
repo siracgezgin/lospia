@@ -123,7 +123,7 @@ export function renderEmailShell(params: {
           <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width: 100%; max-width: 600px;">
             <tr>
               <td style="padding: 0 4px 14px;">
-                <span style="font-family: ${FONT_STACK}; font-size: 14px; font-weight: 700; letter-spacing: 2px; color: ${COLORS.brandStrong}; text-transform: uppercase;">${EMAIL_BRAND_NAME}</span>
+                <span style="font-family: ${FONT_STACK}; font-size: 14px; font-weight: 700; letter-spacing: 2px; color: ${COLORS.brandStrong}; text-transform: ;">${EMAIL_BRAND_NAME}</span>
                 <span style="font-family: ${FONT_STACK}; font-size: 12px; color: ${COLORS.muted};">&nbsp;·&nbsp;Görev Bildirimi</span>
               </td>
             </tr>

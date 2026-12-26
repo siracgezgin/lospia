@@ -148,7 +148,7 @@ export function SheetSourcing({
   return (
     <div className="space-y-3">
       {error && (
-        <p role="alert" className="rounded-control border border-danger/30 bg-danger/10 px-3 py-2 text-[12.5px] font-medium text-danger">
+        <p role="alert" className="rounded-control border border-danger/30 bg-danger-soft px-3 py-2 text-[12.5px] font-medium text-danger">
           {error}
         </p>
       )}
@@ -179,7 +179,7 @@ export function SheetSourcing({
             ) : (
               <ul className="divide-y divide-hairline">
                 {mine.map((r) => (
-                  <li key={r.id} className={cn("px-3 py-2", r.chosen && "bg-success/8")}>
+                  <li key={r.id} className={cn("px-3 py-2", r.chosen && "bg-success-soft")}>
                     <div className="flex flex-wrap items-start gap-2">
                       {/* ÜRETİME GİDEN. "Numuneye beş ayrı kaynaktan kumaş
                           gelebilir ama üretime bir tanesiyle gitmemiz

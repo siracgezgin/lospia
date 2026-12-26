@@ -174,10 +174,10 @@ export function PlanningMonthView({
       </CalendarToolbar>
 
       <div className="min-h-0 flex-1 overflow-auto p-2 sm:p-3">
-        <div className="overflow-hidden rounded-card border border-line-strong bg-surface">
-          <div className="grid grid-cols-7 border-b border-line-strong bg-surface-muted">
+        <div className="overflow-hidden rounded-card border border-hairline bg-surface shadow-card">
+          <div className="grid grid-cols-7 border-b border-line bg-surface-muted">
             {WEEKDAY_SHORT_TR.map((d) => (
-              <div key={d} className="border-r border-hairline px-2 py-1.5 text-center text-[12px] font-semibold uppercase tracking-[0.08em] text-subtle last:border-r-0">
+              <div key={d} className="border-r border-hairline px-2 py-1.5 text-center text-[12.5px] font-semibold text-subtle last:border-r-0">
                 {d}
               </div>
             ))}

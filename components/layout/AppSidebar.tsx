@@ -7,6 +7,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { getWeeklyQuote } from "@/lib/content/weekly-quotes";
 import { Wordmark } from "@/components/ui/Wordmark";
+import { IconTile } from "@/components/icons/IconTile";
 import { LOSPIA_BRAND, type AppBrand } from "@/lib/branding";
 import { canViewDestructivePages, canManageSettings } from "@/lib/auth/permissions";
 import {
@@ -135,7 +136,7 @@ export function AppSidebar({
         {sections.map((section, i) => (
           <div key={section.title} className={i > 0 ? "mt-4 border-t border-hairline pt-4 [@media(max-height:60rem)]:mt-2 [@media(max-height:60rem)]:pt-2" : ""}>
             {collapsed ? null : (
-              <p className="mb-1.5 px-2.5 text-[12px] font-semibold uppercase tracking-[0.08em] text-subtle select-none [@media(max-height:60rem)]:mb-0.5">
+              <p className="mb-1.5 px-2.5 text-[12.5px] font-semibold text-subtle select-none [@media(max-height:60rem)]:mb-0.5">
                 {section.title}
               </p>
             )}
@@ -192,8 +193,13 @@ export function AppSidebar({
            kalıyordu. Kart en az ÜÇ satır çizer ve havuzda üç satıra sığmayan
            söz yoktur (bkz. weekly-quotes.ts → TOO_LONG_FOR_CARD). */
         <div className="hidden shrink-0 space-y-2.5 px-3 pb-3 pt-1 [@media(min-height:47.5rem)]:block [@media(max-height:60rem)]:space-y-1.5 [@media(max-height:60rem)]:pb-2">
-          <div className="rounded-card border border-hairline bg-surface-sunken px-3.5 py-3 [@media(max-height:60rem)]:py-2">
-            <p className="select-none text-[12px] font-semibold uppercase tracking-[0.08em] text-brand-strong">
+          {/* Zemin markanın çok açık tonu: gri kutu (sunken) menünün altında
+              devre dışı bir alan gibi duruyordu. */}
+          <div className="relative overflow-hidden rounded-card border border-[#cfe7f3] bg-[#eef8fd] px-3.5 py-3 [@media(max-height:60rem)]:py-2">
+            <svg aria-hidden viewBox="0 0 24 24" fill="currentColor" className="absolute right-2.5 top-2 size-7 text-brand/15">
+              <path d="M4 14.500c0-4.300 2.500-7.700 6-9l.9 1.700C8.900 8.300 7.900 9.800 7.700 11.300c.3-.1.700-.2 1.100-.2 1.900 0 3.400 1.500 3.400 3.500S10.700 18.200 8.500 18.200C5.700 18.200 4 16.500 4 14.500Zm9.300 0c0-4.300 2.500-7.700 6-9l.9 1.700c-2 1.100-3 2.600-3.200 4.100.3-.1.700-.2 1.100-.2 1.900 0 3.400 1.500 3.400 3.500s-1.500 3.600-3.700 3.600c-2.800 0-4.500-1.700-4.500-3.700Z" />
+            </svg>
+            <p className="select-none text-[12.5px] font-semibold text-brand-strong">
               Haftanın Sözü
             </p>
             <p
@@ -241,6 +247,11 @@ export function AppSidebar({
 /**
  * Menü satırı — açık ve daralmış durumun TEK gövdesi.
  *
+ * Simge modülün kendi rengindeki kutudur (26.12.2026): on iki satır aynı gri
+ * telle çizilince göz yalnız yazıyı okuyarak ilerliyordu; şimdi Stock'u yeşil
+ * koliden, Collection'ı altın elbiseden tanıyor. Aynı kutu açılan sayfanın
+ * başlığında durur.
+ *
  * `muted` yalnız dizin kapısında kullanılır: aynı satır dilini korur ama bir
  * ton geride durur, çünkü o bir ekran değil bir harita.
  */
@@ -252,16 +263,18 @@ function SidebarLink({
   collapsed: boolean;
   muted?: boolean;
 }) {
-  const { href, label, icon: Icon } = item;
+  const { href, label, icon, hex } = item;
   return (
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
       title={collapsed ? label : undefined}
       className={cn(
-        "group relative flex items-center gap-2.5 rounded-lg text-[13.5px] transition-colors duration-150 ease-standard",
+        "group relative flex items-center gap-[11px] rounded-lg text-[13.5px] transition-colors duration-150 ease-standard",
         "focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring",
-        collapsed ? "justify-center px-0 py-2.5" : "px-2.5 py-[9px] [@media(max-height:60rem)]:py-[6px]",
+        /* Kutu 24 px, satırın eski yüksekliği 20 px'lik yazıydı: dolgu iki piksel
+           kısaldı ki satır aralığı ve menünün boyu hiç oynamasın. */
+        collapsed ? "justify-center px-0 py-2" : "px-2.5 py-[7px] [@media(max-height:60rem)]:py-1",
         active
           ? "bg-brand-soft font-semibold text-brand-strong"
           : cn(
@@ -270,23 +283,7 @@ function SidebarLink({
             ),
       )}
     >
-      {active && (
-        <span
-          aria-hidden
-          className={cn(
-            "absolute top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-brand",
-            collapsed ? "left-0" : "-left-0.5",
-          )}
-        />
-      )}
-      <Icon
-        size={17}
-        strokeWidth={active ? 2.2 : 1.9}
-        className={cn(
-          "shrink-0 transition-colors duration-150",
-          active ? "text-brand" : "text-subtle group-hover:text-brand",
-        )}
-      />
+      <IconTile icon={icon} hex={hex} size="sm" />
       {!collapsed && <span className="truncate">{label}</span>}
     </Link>
   );

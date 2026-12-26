@@ -30,7 +30,7 @@ interface Props {
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="border-t border-hairline pt-4 first:border-0 first:pt-0">
-      <h3 className="mb-2.5 text-[12px] font-semibold uppercase tracking-[0.08em] text-subtle">{title}</h3>
+      <h3 className="mb-2.5 text-[12.5px] font-semibold text-subtle">{title}</h3>
       {children}
     </section>
   );
@@ -244,7 +244,7 @@ export function CrmContactModal({ onClose, onSaved, members, contact, defaultSeg
         {error && (
           <div
             role="alert"
-            className="anim-fade-down flex items-start gap-2 rounded-control border border-danger/25 bg-danger/8 px-3 py-2.5 text-[13px] leading-relaxed text-danger"
+            className="anim-fade-down flex items-start gap-2 rounded-control border border-danger/25 bg-danger-soft px-3 py-2.5 text-[13px] leading-relaxed text-danger"
           >
             <AlertCircle size={15} className="mt-0.5 shrink-0" aria-hidden />
             <span className="min-w-0 break-words">{error}</span>

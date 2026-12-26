@@ -44,7 +44,7 @@ export const FIELD =
   "focus:border-brand-ring focus:outline-none focus:ring-2 focus:ring-brand-ring/40";
 
 export function FieldLabel({ children }: { children: React.ReactNode }) {
-  return <span className="mb-1 block text-[11.5px] font-semibold uppercase tracking-[0.05em] text-muted">{children}</span>;
+  return <span className="mb-1 block text-[12.5px] font-semibold text-muted">{children}</span>;
 }
 
 /** İçeriğine göre büyüyen metin kutusu — metin kesilmesin. */
@@ -290,7 +290,7 @@ export function MeetingNotes({
   return (
     <section className="min-w-0 rounded-card border border-hairline bg-surface-muted/50 p-3">
       <div className="mb-2 flex items-center justify-between gap-2">
-        <h3 className="text-[11.5px] font-semibold uppercase tracking-[0.05em] text-muted">{title}</h3>
+        <h3 className="text-[12.5px] font-semibold text-muted">{title}</h3>
         {!disabled && <button
           type="button"
           onClick={add}

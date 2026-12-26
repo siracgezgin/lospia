@@ -199,7 +199,7 @@ const columnHelper = createColumnHelper<Task>();
 
 /* Tablo başlığı tipografisi — SortHeader ile birebir aynı (sıralanamayan
    sütunlar da aynı ölçüde dursun). */
-const TH_TEXT = "text-[12px] font-semibold uppercase tracking-[0.08em] text-subtle whitespace-nowrap";
+const TH_TEXT = "text-[12.5px] font-semibold text-subtle whitespace-nowrap";
 /* Sağa hizalı (tarih) sütunlar — sayı/tarih hep tabular ve sağda. */
 const RIGHT_ALIGNED = new Set(["due_date", "updated_at"]);
 
@@ -1258,7 +1258,7 @@ export function TaskListView({ tasks, savedViews, workspaceId, userId, profiles,
       {actionError && (
         <div
           role="alert"
-          className="anim-fade-down flex items-center justify-between gap-2 px-4 py-2 bg-danger/10 border-b border-danger/25 shrink-0"
+          className="anim-fade-down flex items-center justify-between gap-2 px-4 py-2 bg-danger-soft border-b border-danger/25 shrink-0"
         >
           <span className="flex items-center gap-1.5 text-[13px] text-danger min-w-0">
             <AlertCircle size={14} className="shrink-0" aria-hidden />
