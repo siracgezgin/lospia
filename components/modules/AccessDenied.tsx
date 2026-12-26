@@ -10,7 +10,7 @@ import { ShieldAlert, ArrowLeft } from "lucide-react";
 export function AccessDenied() {
   return (
     <div className="mx-auto flex min-h-full w-full max-w-lg items-center justify-center px-4 py-16">
-      <div className="anim-fade-up w-full rounded-card border border-line bg-surface p-6 text-center shadow-card sm:p-8">
+      <div className="anim-fade-up w-full rounded-card border border-hairline bg-surface p-6 text-center shadow-card sm:p-8">
         <div className="mx-auto mb-4 grid h-10 w-10 place-items-center rounded-full bg-surface-sunken text-muted">
           <ShieldAlert size={18} strokeWidth={1.75} aria-hidden />
         </div>

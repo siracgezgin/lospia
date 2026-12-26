@@ -95,7 +95,7 @@ export function SheetCardMenu({
           /* Tıklanan satır işini yapar ve menü kapanır; her satıra tek tek
              kapatma bağlamak yerine kapsayıcı dinler. */
           onClick={() => setOpen(false)}
-          className="pointer-events-auto anim-fade-down absolute right-0 top-9 w-[208px] max-w-full rounded-card border border-line bg-surface p-1 shadow-pop"
+          className="pointer-events-auto anim-fade-down absolute right-0 top-9 w-[208px] max-w-full rounded-card border border-hairline bg-surface p-1 shadow-pop"
         >
           {children}
         </div>

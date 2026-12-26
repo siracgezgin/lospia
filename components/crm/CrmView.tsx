@@ -357,7 +357,7 @@ export function CrmView({
           kimin satırında olduğunuz görünür kalsın. `border-separate` +
           `border-spacing-0`, yapışık sütunun çizgisi kaydırırken kaybolmasın
           diye (collapse'ta kenarlık hücreye ait olmuyor). */}
-      <div className="anim-fade-up hidden overflow-x-auto rounded-card border border-line bg-surface shadow-card lg:block">
+      <div className="anim-fade-up hidden overflow-x-auto rounded-card border border-hairline bg-surface shadow-card lg:block">
         <table className="w-max min-w-full border-separate border-spacing-0 text-sm">
           <colgroup>
             {CRM_GRID_COLUMNS.map((c) => <col key={c.key} style={{ width: c.width }} />)}
@@ -586,12 +586,12 @@ export function CrmView({
           için iki görünüm birbirinden ayrışamaz. */}
       <div className="space-y-2 lg:hidden">
         {rows.length === 0 ? (
-          <div className="anim-fade-up rounded-card border border-line bg-surface shadow-card">{emptyState}</div>
+          <div className="anim-fade-up rounded-card border border-hairline bg-surface shadow-card">{emptyState}</div>
         ) : (
           rows.map((c, rowIndex) => {
             const fihrist = isFihristRow(c.id);
             return (
-              <div key={c.id} className="anim-fade-up rounded-card border border-line bg-surface p-3 shadow-card">
+              <div key={c.id} className="anim-fade-up rounded-card border border-hairline bg-surface p-3 shadow-card">
                 <div className="mb-2 flex items-center gap-2 border-b border-hairline pb-2">
                   <PersonAvatar name={c.name} photoUrl={photoOf(c)} size="sm" title={c.name} />
                   {/* Ad KART BAŞLIĞIDIR; aşağıdaki alan listesinde tekrar

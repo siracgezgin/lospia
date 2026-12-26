@@ -15,7 +15,7 @@ const CONTACT_NOTE =
 export default function TermsOfServicePage() {
   return (
     <LegalPage title="Kullanım Koşulları" updated="5 Temmuz 2026">
-      <p className="rounded-card border border-line bg-surface p-4 text-sm">
+      <p className="rounded-card border border-hairline bg-surface p-4 text-sm">
         Bu sayfa, Lospia&apos;nın erken (pilot) aşamasında hazırlanmış
         bilgilendirme amaçlı bir taslaktır; nihai bir hukuki metin veya hukuki
         danışmanlık değildir. Ücretli müşteri ilişkileri, ayrıca imzalanan

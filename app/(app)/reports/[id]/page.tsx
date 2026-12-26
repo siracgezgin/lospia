@@ -98,7 +98,7 @@ export default async function PersonReportPage({
   if (!profile) {
     return (
       <div className="w-full px-4 py-4 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-md rounded-card border border-line bg-surface px-6 py-12 text-center shadow-card">
+        <div className="mx-auto max-w-md rounded-card border border-hairline bg-surface px-6 py-12 text-center shadow-card">
           <p className="text-[15px] font-semibold tracking-tight text-ink">Kişi bulunamadı.</p>
           <p className="mt-1 text-[13.5px] leading-relaxed text-muted">
             Bu rapor artık çalışma alanında olmayan bir kişiye ait olabilir.

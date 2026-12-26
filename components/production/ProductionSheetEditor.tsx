@@ -434,7 +434,7 @@ function Section({ title, children, className, checkKey }: {
     <section
       data-check={checkKey}
       className={cn(
-        "overflow-hidden rounded-card border border-line bg-surface scroll-mt-24 transition-[box-shadow,background-color] duration-300 ease-standard",
+        "overflow-hidden rounded-card border border-hairline bg-surface scroll-mt-24 transition-[box-shadow,background-color] duration-300 ease-standard",
         className,
       )}
     >
@@ -1287,7 +1287,7 @@ export function ProductionSheetEditor({ sheet, initialCategory = null, initialSu
       )}
 
       {/* ── Föy belgesi ── */}
-      <div className="stagger-children space-y-3 rounded-card border border-line bg-surface p-4 shadow-card sm:p-6">
+      <div className="stagger-children space-y-3 rounded-card border border-hairline bg-surface p-4 shadow-card sm:p-6">
         {/* Başlık şeridi. Aslı Hanım (2026-08-19): "Şu Aslı Filinta'yı yazma
             böyle… Logoya gerek yok kendi iç üretimimizde güzelim." — marka
             kimliği çıkarıldı; şerit yalnız belgenin adını taşır. Sağda ürün
@@ -2149,7 +2149,7 @@ export function ProductionSheetEditor({ sheet, initialCategory = null, initialSu
                     numune bu sayıya bölündüğü için birim maliyet adetten ÖNCE
                     okunamaz — paydayı tablonun altına koymak, sonucu sebebin
                     önüne koymak olurdu. */}
-                <div className="flex flex-wrap items-center gap-2 rounded-card border border-line bg-surface-muted/50 px-3 py-2">
+                <div className="flex flex-wrap items-center gap-2 rounded-card border border-hairline bg-surface-muted/50 px-3 py-2">
                   <span className="text-[12.5px] font-semibold text-ink">Toplam üretim adedi</span>
                   {/* ÇİP = KADEME. Sabit dördü + elle açılanlar aynı dilde
                       durur; seçili olan tabloda vurgulanan sütundur. */}
@@ -2437,7 +2437,7 @@ export function ProductionSheetEditor({ sheet, initialCategory = null, initialSu
 
                 {/* Satış fiyatı + ustaya ödeme — maliyetten AYRI iki kalem,
                     o yüzden tablonun İÇİNDE değil yanında kendi kutusunda. */}
-                <div className="@container rounded-card border border-line bg-surface-muted/30 p-3">
+                <div className="@container rounded-card border border-hairline bg-surface-muted/30 p-3">
                 <div className="grid grid-cols-1 gap-x-5 gap-y-2.5">
                   {/* ₺ ETİKETTE DEĞİL KUTUDA. "Ustaya birim ödeme (₺)"
                       144px'lik etiket sütununda kırılıp "(₺)"yi alt satıra

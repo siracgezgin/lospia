@@ -451,7 +451,7 @@ export function CostBreakdownTable({ rows, seasons = [], bomBySheet = {} }: Prop
         />
       ) : (
         <div
-          className="anim-fade-up overflow-hidden rounded-card border border-line bg-surface shadow-card"
+          className="anim-fade-up overflow-hidden rounded-card border border-hairline bg-surface shadow-card"
           style={{ maxWidth: TABLE_MAX_WIDTH }}
         >
           <div className="max-h-[70vh] overflow-auto">

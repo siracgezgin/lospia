@@ -145,7 +145,7 @@ export function CalendarYearView({ loadByDay, initialYear, viewSwitch }: Props) 
           artan boşlukta germemesi için açıkça söyler. */}
       <div className="grid min-h-0 flex-1 auto-rows-max content-start grid-cols-1 gap-3 overflow-auto p-3 sm:grid-cols-2 sm:p-4 lg:grid-cols-3 xl:grid-cols-4">
         {months.map(({ monthStart, days }, mi) => (
-          <div key={mi} className="min-w-0 overflow-hidden rounded-card border border-line bg-surface">
+          <div key={mi} className="min-w-0 overflow-hidden rounded-card border border-hairline bg-surface">
             <button
               type="button"
               onClick={() => router.push(`/planning?v=ay&d=${format(monthStart, "yyyy-MM-dd")}`)}

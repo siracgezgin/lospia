@@ -31,15 +31,17 @@
      `surface-muted` ve `surface-hover` İKİSİ DE kanvasın ÜSTÜNDE (+4.34 /
      +2.84 ΔL*). Bir önceki temada hover kanvasın ALTINDAYDI ve 48 hover ile
      61 hover aynı zeminde birbirinin tersine gidiyordu. */
-  --app-bg:        #e8eef2;   /* sayfa zemini — temiz, açık, çok hafif çini soğuğu */
+  /* 26.12.2026: zemin bir ton AÇILDI (#e8eef2 → #edf1f4). Aynı soğuk hue;
+     kartlar zeminden çizgiyle değil yumuşak gölgeyle ayrılsın diye. */
+  --app-bg:        #edf1f4;   /* sayfa zemini — temiz, açık, çok hafif çini soğuğu */
   --surface:       #ffffff;   /* kartlar, paneller */
   --surface-muted: #f7fafc;   /* yumuşak dolgu, satır hover */
-  --surface-sunken:#dde6ec;   /* kuyular, dinlenen alanlar */
+  --surface-sunken:#e2e9ee;   /* kuyular, dinlenen alanlar */
   --surface-hover: #f1f6f9;   /* tıklanabilir satır hover */
 
   /* ÇİZGİLER — border-strong 3.11:1, WCAG 1.4.11 girdi kenarlığı eşiğinin
      üstünde (bu temadan önce 1.81 ile ihlaldeydi). */
-  --hairline:      #d9e3e9;
+  --hairline:      #dfe6eb;
   --border:        #c6d3db;
   --border-strong: #86949e;
 
@@ -76,7 +78,7 @@
   --overdue:       #93002b;   /* "Gecikti" çipinin metin tonu */
   --urgent:        #e01e37;   /* Acil — tek doygun kırmızı */
 
-  --radius:        0.625rem;  /* 10px — default card radius */
+  --radius:        0.75rem;   /* 12px — default card radius (26.12.2026: 10 → 12) */
 
   /* Motion — no Tailwind namespace for durations in v4; consume via
      duration-[var(--duration-fast)] or plain CSS. Easings get utilities
@@ -126,11 +128,13 @@
     BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial,
     "Noto Sans", sans-serif;
 
-  /* Variable eksen: taban ağırlığın üstünde hiyerarşi net kalsın diye
-     medium/semibold/bold bir kademe dolgun (560/640/740). */
-  --font-weight-medium:   560;
-  --font-weight-semibold: 640;
-  --font-weight-bold:     740;
+  /* ROBOTO KADEMELERİ (2026-12-26). Inter için bir kademe dolgun seçilmişti
+     (560/640/740); Roboto 500/700'de çizilmiş örneklere sahip ve o ara
+     değerlerde gereğinden kalın, kaba duruyordu. Roboto'nun kendi
+     kademeleri: medium 500 · semibold 600 · bold 700. */
+  --font-weight-medium:   500;
+  --font-weight-semibold: 600;
+  --font-weight-bold:     700;
 
   --radius-card:    var(--radius);
   --radius-control: 0.5rem;   /* buttons, inputs, selects (== rounded-lg today) */
@@ -140,8 +144,14 @@
   /* Gölge rengi MÜREKKEPTEN türer: zemin, metin ve gölge aynı soğuk-nötr
      ailede. Kenarlar
      kirlenmiş gri yerine yumuşak bir ışık kaybı gibi okunur. */
-  --shadow-card: 0 1px 2px rgba(16, 23, 28, 0.045), 0 1px 3px rgba(16, 23, 28, 0.035);
-  --shadow-card-hover: 0 3px 8px rgba(16, 23, 28, 0.075), 0 1px 3px rgba(16, 23, 28, 0.05);
+  /* 26.12.2026: kartın gölgesi bir kademe derinleşti — ince kenar + geniş,
+     çok soluk ikinci katman. Kart zeminden "kalkıyor", sınır çizgisi
+     kararmadan. */
+  --shadow-card: 0 1px 2px rgba(16, 23, 28, 0.05), 0 4px 12px -4px rgba(16, 23, 28, 0.07);
+  --shadow-card-hover: 0 2px 4px rgba(16, 23, 28, 0.06), 0 10px 24px -8px rgba(16, 23, 28, 0.14);
+  /* Düğme ve küçük kontroller kartın derin gölgesini almaz — yalnız ince
+     bir taban çizgisi. */
+  --shadow-control: 0 1px 2px rgba(16, 23, 28, 0.07);
   --shadow-pop: 0 6px 20px rgba(16, 23, 28, 0.11), 0 1px 4px rgba(16, 23, 28, 0.06);
   --shadow-drawer: 0 16px 48px rgba(16, 23, 28, 0.17), 0 3px 10px rgba(16, 23, 28, 0.08);
 

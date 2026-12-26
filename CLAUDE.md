@@ -113,7 +113,8 @@ types/
   terminoloji: aynı ekran her yerde aynı adla (registry MODULE_DIRECTORY ↔
   AppHeader PAGE_TITLES ↔ sidebar ↔ page metadata.title).
 - `app/(app)/layout.tsx`'e sorgu EKLEME — kabuk her gezinmede çalışır.
-- Font Inter (variable, `--font-sans-face`); hizalı rakamlar `tabular-nums`.
+- Font Roboto (variable, `--font-sans-face`; 26.12.2026 Inter → Roboto); ağırlık
+  basamakları 500/600/700, gövde 450; hizalı rakamlar `tabular-nums`.
   `-webkit-font-smoothing` KULLANMA — macOS'ta metni bulanıklaştırıyor. Animasyonlar
   globals.css'teki `anim-*`/`stagger-children` sınıflarıyla (yeni bağımlılık yok).
 - tailwind-merge cn() içindeki border-l renklerini yutar → renkli sol kenarı

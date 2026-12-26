@@ -92,7 +92,7 @@ export default async function ProfilePage() {
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
         {/* ── Kimlik + düzenlenebilir alanlar ──────────────────────────── */}
-        <section className="overflow-hidden rounded-card border border-line bg-surface shadow-card lg:col-span-2">
+        <section className="overflow-hidden rounded-card border border-hairline bg-surface shadow-card lg:col-span-2">
           {/* TEK SATIR: rozet · ad + ünvan · "Fotoğraf yükle".
               Önce fotoğraf yükleyici solda, isim sağdaydı — karta bakan önce
               bir yükleme düğmesi görüyordu. Sonra isim üste alındı ama bu kez
@@ -143,7 +143,7 @@ export default async function ProfilePage() {
 
         {/* ── Hesap + kısayollar ───────────────────────────────────────── */}
         <div className="space-y-4">
-          <section className="overflow-hidden rounded-card border border-line bg-surface shadow-card">
+          <section className="overflow-hidden rounded-card border border-hairline bg-surface shadow-card">
             <h2 className="border-b border-hairline px-5 py-3 text-[12px] font-semibold uppercase tracking-[0.08em] text-subtle">
               Hesap
             </h2>
@@ -164,7 +164,7 @@ export default async function ProfilePage() {
             </dl>
           </section>
 
-          <section className="overflow-hidden rounded-card border border-line bg-surface shadow-card">
+          <section className="overflow-hidden rounded-card border border-hairline bg-surface shadow-card">
             <h2 className="border-b border-hairline px-5 py-3 text-[12px] font-semibold uppercase tracking-[0.08em] text-subtle">
               Kısayollar
             </h2>

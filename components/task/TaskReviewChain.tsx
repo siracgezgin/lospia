@@ -87,7 +87,7 @@ export function TaskReviewChain({
   if (!inReview && ordered.length === 0) {
     if (!canSend || defaultChainCount === 0) return null;
     return (
-      <section className="rounded-card border border-line bg-surface p-4 shadow-card">
+      <section className="rounded-card border border-hairline bg-surface p-4 shadow-card">
         <h2 className="mb-1.5 text-[12px] font-semibold uppercase tracking-[0.08em] text-subtle">Kontrol</h2>
         <p className="mb-2.5 text-[13px] leading-relaxed text-muted">
           İşi bitirdiğinizde kontrole gönderin. İsterseniz önce bir ekip arkadaşınız
@@ -121,7 +121,7 @@ export function TaskReviewChain({
   if (ordered.length === 0) return null;
 
   return (
-    <section className="rounded-card border border-line bg-surface p-4 shadow-card">
+    <section className="rounded-card border border-hairline bg-surface p-4 shadow-card">
       <h2 className="mb-2 text-[12px] font-semibold uppercase tracking-[0.08em] text-subtle">Kontrol zinciri</h2>
 
       {error && (

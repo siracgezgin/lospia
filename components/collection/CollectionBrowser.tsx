@@ -822,7 +822,7 @@ export function CollectionBrowser({ sheets, isAdmin, isOwner = false, seasons = 
               </p>
             )}
             {listMode ? (
-              <ol className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface">
+              <ol className="divide-y divide-line overflow-hidden rounded-card border border-hairline bg-surface">
                 {ordered.map((s, i) => <SheetRow key={s.id} sheet={s} no={i + 1} backTo={backTo} />)}
               </ol>
             ) : (
@@ -989,7 +989,7 @@ function SheetCard({
          "Kategoriye gönder", "Föyü sil" — hiç görünmüyordu. Kırpma artık
          yalnız görselin kendi kutusunda; köşe yuvarlaklığı oraya taşındı. */
       className={cn(
-        "group relative flex flex-col rounded-card border border-line bg-surface shadow-card transition-shadow duration-[180ms] ease-standard hover:shadow-card-hover",
+        "group relative flex flex-col rounded-card border border-hairline bg-surface shadow-card transition-shadow duration-[180ms] ease-standard hover:shadow-card-hover",
         isDragging && "z-[4] opacity-60 shadow-drawer",
       )}
     >

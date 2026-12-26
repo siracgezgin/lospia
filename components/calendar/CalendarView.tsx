@@ -162,7 +162,7 @@ function MonthYearPicker({ value, onChange }: { value: Date; onChange: (_d: Date
           role="dialog"
           aria-label="Ay ve yıl seçici"
           data-testid="calendar-month-picker-popover"
-          className="anim-fade-down absolute left-1/2 top-full z-30 mt-2 w-[min(20rem,calc(100vw-2rem))] -translate-x-1/2 rounded-card border border-line bg-surface p-3 shadow-pop"
+          className="anim-fade-down absolute left-1/2 top-full z-30 mt-2 w-[min(20rem,calc(100vw-2rem))] -translate-x-1/2 rounded-card border border-hairline bg-surface p-3 shadow-pop"
         >
           {/* Year navigation */}
           <div className="mb-2 flex items-center justify-between">
@@ -386,7 +386,7 @@ export function CalendarView({ tasks, workspaceId, profiles, contacts, departmen
         embedded && "p-3 sm:p-4",
       )}>
         {/* Calendar */}
-        <div className="flex shrink-0 flex-col overflow-hidden rounded-card border border-line bg-surface lg:min-h-0 lg:min-w-0 lg:flex-1">
+        <div className="flex shrink-0 flex-col overflow-hidden rounded-card border border-hairline bg-surface lg:min-h-0 lg:min-w-0 lg:flex-1">
           {/* Day-of-week headers */}
           <div className="grid shrink-0 grid-cols-7 border-b border-line bg-surface-muted/60">
             {["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"].map((d) => (
@@ -490,7 +490,7 @@ export function CalendarView({ tasks, workspaceId, profiles, contacts, departmen
 
         {/* Seçili günün listesi — masaüstünde sağ panel, telefonda ızgaranın
             altında. TEK gövde, iki yerleşim. */}
-        <aside ref={agendaRef} className="flex shrink-0 flex-col overflow-hidden rounded-card border border-line bg-surface lg:min-h-0 lg:w-80">
+        <aside ref={agendaRef} className="flex shrink-0 flex-col overflow-hidden rounded-card border border-hairline bg-surface lg:min-h-0 lg:w-80">
           <div className="flex shrink-0 items-center gap-2 border-b border-hairline px-4 py-3">
             <CalendarDays size={15} className="shrink-0 text-brand" aria-hidden />
             <h2 className="min-w-0 flex-1 truncate text-[14px] font-semibold capitalize tracking-tight text-ink">

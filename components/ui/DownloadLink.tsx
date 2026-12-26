@@ -121,7 +121,7 @@ export function DownloadLink({
 
 /** Yardımcı: yalnız ikon taşıyan köşe düğmelerinin ortak biçimi. */
 export const downloadIconCls = cn(
-  "tap-target rounded-md bg-surface p-1.5 text-subtle shadow-card",
+  "tap-target rounded-md bg-surface p-1.5 text-subtle shadow-control",
   /* Hayalet düğme sözleşmesi: hover zemin + metinden konuşur, kenarlık belirmez
      ve düğme yükselmez. `background-color` geçiş listesinde ŞART — yoksa zemin
      metinle aynı anda değil, bir anda sıçrar. */

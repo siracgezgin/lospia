@@ -874,7 +874,7 @@ export function DocEditor({
         </div>
       )}
 
-      <div className="doc-shell overflow-hidden rounded-card border border-line bg-surface shadow-card">
+      <div className="doc-shell overflow-hidden rounded-card border border-hairline bg-surface shadow-card">
         {/* Araç çubuğu — telefonda temel satır görünür, gerisi "Daha fazla"
             düğmesiyle açılır; masaüstünde hepsi zaten açıktır. */}
         <div className="no-print border-b border-hairline">

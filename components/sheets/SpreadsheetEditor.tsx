@@ -1422,7 +1422,7 @@ export function SpreadsheetEditor({ initialSnapshot, readOnly = false, onReady, 
   const fillTarget = fillTo ? { r: Math.max(fillTo.r, selN.r2), c: Math.max(fillTo.c, selN.c2) } : null;
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-card border border-line bg-surface shadow-card">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-card border border-hairline bg-surface shadow-card">
       {/* ── Araç çubuğu ──────────────────────────────────────────────────── */}
       {!readOnly && (
         <div role="toolbar" aria-label="Biçim" className="flex flex-wrap items-center gap-0.5 border-b border-hairline px-2 py-1.5">
@@ -1461,7 +1461,7 @@ export function SpreadsheetEditor({ initialSnapshot, readOnly = false, onReady, 
                 onMouseDown={(e) => e.stopPropagation()}
                 role="menu"
                 aria-label="Kenarlık"
-                className="anim-fade-down absolute left-0 top-full z-50 mt-1 w-44 rounded-card border border-line bg-surface p-1 shadow-pop"
+                className="anim-fade-down absolute left-0 top-full z-50 mt-1 w-44 rounded-card border border-hairline bg-surface p-1 shadow-pop"
               >
                 {[
                   { v: "tlbr", label: "Tüm kenarlar" },
@@ -2067,7 +2067,7 @@ export function SpreadsheetEditor({ initialSnapshot, readOnly = false, onReady, 
         <div
           onMouseDown={(e) => e.stopPropagation()}
           role="menu"
-          className="anim-fade fixed z-[70] max-h-[80vh] w-56 overflow-y-auto rounded-card border border-line bg-surface py-1 shadow-pop"
+          className="anim-fade fixed z-[70] max-h-[80vh] w-56 overflow-y-auto rounded-card border border-hairline bg-surface py-1 shadow-pop"
           /* Menü 12 madde ≈ 450px. Eskiden yalnız YATAY eksen kırpılıyordu:
              ızgaranın alt yarısına sağ tıklandığında "Satırı sil" ve
              "Sütunu sil" görünür alanın ALTINDA kalıyordu ve menü `fixed`
@@ -2200,7 +2200,7 @@ function Palette({ colors, onPick }: { colors: string[]; onPick: (_c: string) =>
       onMouseDown={(e) => e.stopPropagation()}
       role="group"
       aria-label="Renk"
-      className="anim-fade-down absolute left-0 top-full z-50 mt-1 grid w-[184px] grid-cols-5 gap-1 rounded-card border border-line bg-surface p-2 shadow-pop"
+      className="anim-fade-down absolute left-0 top-full z-50 mt-1 grid w-[184px] grid-cols-5 gap-1 rounded-card border border-hairline bg-surface p-2 shadow-pop"
     >
       {colors.map((c) => (
         <button
@@ -2274,7 +2274,7 @@ function FilterPanel({
       aria-label={`${title} süzgeci`}
       onMouseDown={(e) => e.stopPropagation()}
       onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } }}
-      className="anim-fade fixed z-[70] flex w-64 flex-col gap-2 rounded-card border border-line bg-surface p-2.5 shadow-pop"
+      className="anim-fade fixed z-[70] flex w-64 flex-col gap-2 rounded-card border border-hairline bg-surface p-2.5 shadow-pop"
       style={{
         left: Math.max(8, Math.min(x, (typeof window !== "undefined" ? window.innerWidth : 9999) - 272)),
         top: Math.max(8, Math.min(y, (typeof window !== "undefined" ? window.innerHeight : 9999) - 420)),

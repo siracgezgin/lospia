@@ -44,7 +44,7 @@ export default async function LoginPage({
           ama kartın `space-y-6` zinciri içinde ilk çocuk olsaydı logoya
           fazladan bir boşluk ekleyecekti. */}
       <h1 className="sr-only">{brand.name} — Giriş</h1>
-      <div className="anim-fade-up my-auto w-full max-w-sm space-y-6 rounded-card border border-line bg-surface p-6 shadow-card sm:p-8">
+      <div className="anim-fade-up my-auto w-full max-w-sm space-y-6 rounded-card border border-hairline bg-surface p-6 shadow-card sm:p-8">
         {/* Brand — the resolved product/pilot logo leads, then a single generic
             supporting line. Logo width is capped so it reads as a confident
             brand mark without overflowing the card. The pilot subline (AF only)

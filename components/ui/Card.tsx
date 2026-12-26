@@ -20,7 +20,7 @@ export function Card({
   return (
     <div
       className={cn(
-        "rounded-card border border-line bg-surface shadow-card",
+        "rounded-card border border-hairline bg-surface shadow-card",
         hoverable && "transition-shadow duration-[180ms] ease-standard hover:shadow-card-hover",
         className,
       )}

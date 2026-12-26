@@ -1922,7 +1922,7 @@ export function DriveBrowser({
         <div
           role="status"
           aria-live="polite"
-          className="anim-fade-down rounded-card border border-line bg-surface px-3 py-2.5 shadow-card"
+          className="anim-fade-down rounded-card border border-hairline bg-surface px-3 py-2.5 shadow-card"
         >
           {!upload.finished ? (
             <>
@@ -2359,7 +2359,7 @@ function ItemMenu({ label, actions, busy }: { label: string; actions: MenuAction
           role="menu"
           aria-label={label}
           style={{ top: pos?.top ?? -9999, left: pos?.left ?? -9999, width: MENU_W }}
-          className="anim-fade-down fixed z-[100] origin-top-right rounded-card border border-line bg-surface py-1 shadow-pop"
+          className="anim-fade-down fixed z-[100] origin-top-right rounded-card border border-hairline bg-surface py-1 shadow-pop"
           onMouseDown={(e) => e.stopPropagation()}
         >
           {actions.map((a) => (
@@ -2593,7 +2593,7 @@ function DriveList({
   }, [items, memberNames, sort, dir]);
 
   return (
-    <div className="overflow-hidden rounded-card border border-line bg-surface shadow-card">
+    <div className="overflow-hidden rounded-card border border-hairline bg-surface shadow-card">
       <div className="hidden grid-cols-[minmax(0,1fr)_120px_140px_100px_44px] gap-3 border-b border-line px-3 py-2 sm:grid">
         <SortHeader active={sort === "name"} dir={dir} onSort={() => toggle("name")}>Ad</SortHeader>
         <SortHeader active={sort === "kind"} dir={dir} onSort={() => toggle("kind")}>Tür</SortHeader>

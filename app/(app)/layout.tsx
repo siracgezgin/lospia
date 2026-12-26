@@ -197,7 +197,7 @@ export default async function AppLayout({
         <main className="flex-1 overflow-y-auto overflow-x-hidden pb-bottom-nav">
           {noAccess ? (
             <div className="flex min-h-full items-center justify-center p-6 sm:p-8">
-              <div className="w-full max-w-md rounded-card border border-line bg-surface p-6 text-center shadow-card sm:p-8">
+              <div className="w-full max-w-md rounded-card border border-hairline bg-surface p-6 text-center shadow-card sm:p-8">
                 <div className="mx-auto mb-4 grid h-10 w-10 place-items-center rounded-full bg-surface-sunken text-muted">
                   <Lock size={18} strokeWidth={1.75} aria-hidden />
                 </div>
@@ -221,7 +221,7 @@ export default async function AppLayout({
             </div>
           ) : provisionError ? (
             <div className="flex min-h-full items-center justify-center p-6 sm:p-8">
-              <div className="w-full max-w-md rounded-card border border-line bg-surface p-6 text-center shadow-card sm:p-8">
+              <div className="w-full max-w-md rounded-card border border-hairline bg-surface p-6 text-center shadow-card sm:p-8">
                 <div className="mx-auto mb-4 grid h-10 w-10 place-items-center rounded-full bg-danger/10 text-danger">
                   <AlertTriangle size={18} strokeWidth={1.75} aria-hidden />
                 </div>

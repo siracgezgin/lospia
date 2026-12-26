@@ -16,7 +16,7 @@ export default function PersonReportLoading() {
         <Skeleton className="h-9 w-32 rounded-control" />
       </div>
 
-      <div className="mx-auto max-w-3xl rounded-card border border-line bg-surface p-6 shadow-card sm:p-8">
+      <div className="mx-auto max-w-3xl rounded-card border border-hairline bg-surface p-6 shadow-card sm:p-8">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line-strong pb-4">
           <Skeleton className="h-14 w-14 rounded-full" />
           <div className="min-w-0 flex-1 basis-40">

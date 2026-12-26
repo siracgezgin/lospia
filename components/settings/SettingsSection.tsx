@@ -23,7 +23,7 @@ export function SettingsSection({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-card border border-line bg-surface p-5 shadow-card sm:p-6">
+    <section className="rounded-card border border-hairline bg-surface p-5 shadow-card sm:p-6">
       {/* SARMALAMAZ: `flex-wrap` ile sayaç dar kolonda alt satıra düşüp sola
           yapışıyordu. Metin bloğu daralır (min-w-0 flex-1), sayaç sağda kalır. */}
       <div className="mb-4 flex items-start justify-between gap-3">

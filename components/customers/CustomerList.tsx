@@ -77,7 +77,7 @@ export function CustomerList({
           {groups.map((g) => (
             <section key={g.key} className="mb-4">
               <h3 className="mb-1.5 px-1 text-[12.5px] font-semibold tabular-nums text-muted">{g.label}</h3>
-              <ul className="divide-y divide-line rounded-card border border-line bg-surface">
+              <ul className="divide-y divide-line rounded-card border border-hairline bg-surface">
                 {g.rows.map((c) => (
                   <li key={c.id}>
                     <button

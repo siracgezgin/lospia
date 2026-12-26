@@ -21,7 +21,7 @@ export default function BoardLoading() {
         {Array.from({ length: 8 }).map((_, i) => (
           <div
             key={i}
-            className="relative flex flex-col items-center overflow-hidden rounded-card border border-line bg-surface px-3 pb-5 pt-6 shadow-card sm:pb-6 sm:pt-8"
+            className="relative flex flex-col items-center overflow-hidden rounded-card border border-hairline bg-surface px-3 pb-5 pt-6 shadow-card sm:pb-6 sm:pt-8"
           >
             <span aria-hidden className="absolute inset-x-0 top-0 h-1.5 bg-surface-sunken" />
             <Skeleton className="size-16 rounded-full sm:size-24" />

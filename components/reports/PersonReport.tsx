@@ -110,7 +110,7 @@ export function PersonReport({
       {/* Kâğıt sayfası: A4 oranında dar kolon BİLEREK korunur — ekranda da
           basılacak sayfa gibi okunsun; .print-page kuralları kenarlık/gölgeyi
           kâğıtta kaldırır. */}
-      <article className="print-page mx-auto max-w-3xl rounded-card border border-line bg-surface p-6 shadow-card sm:p-8">
+      <article className="print-page mx-auto max-w-3xl rounded-card border border-hairline bg-surface p-6 shadow-card sm:p-8">
         {/* Kimlik */}
         <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line-strong pb-4">
           {/* Fotoğraf, yoksa kişinin renginde baş harfleri. */}

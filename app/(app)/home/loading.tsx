@@ -22,7 +22,7 @@ export default function HomeLoading() {
 
       <div className="space-y-4">
         {/* Bugün */}
-        <div className="overflow-hidden rounded-card border border-line bg-surface shadow-card">
+        <div className="overflow-hidden rounded-card border border-hairline bg-surface shadow-card">
           <div className="flex items-center justify-between gap-2 border-b border-hairline px-5 py-3">
             <Skeleton className="h-3 w-16" />
             <Skeleton className="h-3 w-14" />
@@ -44,7 +44,7 @@ export default function HomeLoading() {
         {/* İkincil kutular */}
         <div className="grid gap-4 lg:grid-cols-2">
           {[0, 1].map((panel) => (
-            <div key={panel} className="min-w-0 overflow-hidden rounded-card border border-line bg-surface shadow-card">
+            <div key={panel} className="min-w-0 overflow-hidden rounded-card border border-hairline bg-surface shadow-card">
               <div className="flex items-center justify-between gap-2 border-b border-hairline px-5 py-3">
                 <Skeleton className="h-3 w-20" />
                 <Skeleton className="h-3 w-12" />

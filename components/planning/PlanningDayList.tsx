@@ -296,7 +296,7 @@ export function PlanningDayList({
           return (
             <section
               key={slot}
-              className="relative overflow-hidden rounded-card border border-line bg-surface"
+              className="relative overflow-hidden rounded-card border border-hairline bg-surface"
             >
               {isAdmin ? (
                 <button

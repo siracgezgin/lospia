@@ -31,7 +31,7 @@ export function OfficeCenterCard({ title, description, href, icon: Icon }: Props
          gezinen bir öğeyi duran bir panel gibi gösteriyordu. Kaldırma
          TileGrid'inkiyle birebir aynı (-1px, 180ms) ki iki ızgara aynı
          hareketi öğretsin. */
-      className="group flex gap-3.5 rounded-card border border-line bg-surface p-4 shadow-card transition-[transform,box-shadow,border-color] duration-[180ms] ease-standard hover:-translate-y-px hover:border-line-strong hover:shadow-card-hover active:translate-y-0 active:shadow-card focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring focus-visible:ring-offset-2"
+      className="group flex gap-3.5 rounded-card border border-hairline bg-surface p-4 shadow-card transition-[transform,box-shadow,border-color] duration-[180ms] ease-standard hover:-translate-y-px hover:border-line-strong hover:shadow-card-hover active:translate-y-0 active:shadow-card focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring focus-visible:ring-offset-2"
     >
       <div className="grid h-10 w-10 shrink-0 place-items-center rounded-control bg-brand-soft text-brand">
         <Icon size={18} aria-hidden />

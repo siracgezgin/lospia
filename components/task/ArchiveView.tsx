@@ -64,7 +64,7 @@ function TaskRow({ task }: { task: Task }) {
       <div className="flex-1 min-w-0">
         <Link
           href={`/tasks/${task.id}`}
-          className="text-[13.5px] font-medium text-ink hover:text-brand transition-colors duration-150 truncate block"
+          className="-my-1.5 block truncate py-1.5 text-[13.5px] font-medium text-ink transition-colors duration-150 hover:text-brand"
         >
           {task.title}
         </Link>

@@ -383,7 +383,7 @@ export function PaymentTable({ rows, manufacturers = [], seasons = [] }: Props) 
           /* Tablo sütunlarının ölçüsü kadar geniştir; `w-full` geniş monitörde
              yedi sütunu boydan boya gerip sayıları birbirinden koparıyordu. */
           <div
-            className="overflow-hidden rounded-card border border-line bg-surface shadow-card"
+            className="overflow-hidden rounded-card border border-hairline bg-surface shadow-card"
             style={{ maxWidth: 928 }}
           >
             <div className="max-h-[70vh] overflow-auto">

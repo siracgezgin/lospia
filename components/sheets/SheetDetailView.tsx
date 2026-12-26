@@ -680,7 +680,7 @@ export function SheetDetailView({
       )}
 
       {readOnly && (
-        <div role="status" className="anim-fade-up mb-3 flex items-start gap-2 rounded-card border border-line bg-surface-muted px-3.5 py-2.5 text-[13.5px] leading-relaxed text-muted">
+        <div role="status" className="anim-fade-up mb-3 flex items-start gap-2 rounded-card border border-hairline bg-surface-muted px-3.5 py-2.5 text-[13.5px] leading-relaxed text-muted">
           <Info size={14} className="mt-0.5 shrink-0" aria-hidden />
           {/* Üçüncü dal KALDIRILDI: "düzenleme yetkisi tablo sahibine ve
               yöneticilere aittir" cümlesi artık doğru değil — tabloyu gören

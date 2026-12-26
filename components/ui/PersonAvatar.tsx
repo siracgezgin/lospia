@@ -31,7 +31,7 @@ export type PersonAvatarSize = "2xs" | "xs" | "sm" | "md" | "lg" | "xl";
 const BOX: Record<PersonAvatarSize, string> = {
   "2xs": "h-[18px] w-[18px] text-[8.5px]",
   xs: "h-6 w-6 text-[10px]",
-  sm: "h-8 w-8 text-[11.5px]",
+  sm: "h-8 w-8 text-[12px]",
   md: "h-10 w-10 text-[13px]",
   lg: "h-14 w-14 text-[17px]",
   xl: "h-20 w-20 text-[24px] sm:h-24 sm:w-24 sm:text-[28px]",

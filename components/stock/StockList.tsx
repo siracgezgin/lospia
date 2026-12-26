@@ -323,7 +323,7 @@ function ProductRow({
   const sameAsCode = p.name.trim().toLocaleLowerCase("tr") === p.code.trim().toLocaleLowerCase("tr");
   const code = sameAsCode ? "" : p.code;
   return (
-    <li className={cn(ROW_GRID, "items-center gap-y-2.5 rounded-card border border-line bg-surface p-3")}>
+    <li className={cn(ROW_GRID, "items-center gap-y-2.5 rounded-card border border-hairline bg-surface p-3")}>
       <button type="button" onClick={onOpen} className="flex min-w-0 items-center gap-3 text-left">
         <Thumb src={p.image_url} className="size-14" />
         <span className="min-w-0">

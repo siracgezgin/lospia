@@ -550,7 +550,7 @@ function MobileTaskCard({
       /* KART kuralı: yükselti yalnız GÖLGE ile anlatılır; zemin ve kenarlık
          sabit kalır. Dokunmatikte hover yok, o yüzden basılı hâli ayrıca
          zeminle geri bildirim verir. */
-      className="block rounded-card border border-line bg-surface p-3.5 shadow-card transition-[box-shadow,background-color] duration-[180ms] hover:shadow-card-hover active:bg-surface-hover"
+      className="block rounded-card border border-hairline bg-surface p-3.5 shadow-card transition-[box-shadow,background-color] duration-[180ms] hover:shadow-card-hover active:bg-surface-hover"
     >
       <div className="flex items-start justify-between gap-2">
         <p className={cn(

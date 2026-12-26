@@ -65,7 +65,7 @@ export function StockSales({
           </div>
 
           <div className="grid items-start gap-4 lg:grid-cols-2">
-            <section className="rounded-card border border-line bg-surface p-4">
+            <section className="rounded-card border border-hairline bg-surface p-4">
               <h3 className="mb-3 text-[12px] font-semibold uppercase tracking-[0.05em] text-muted">Aylara göre</h3>
               <ul className="space-y-2">
                 {summary.byMonth.map((m) => (
@@ -82,7 +82,7 @@ export function StockSales({
               </ul>
             </section>
 
-            <section className="rounded-card border border-line bg-surface p-4">
+            <section className="rounded-card border border-hairline bg-surface p-4">
               <h3 className="mb-3 text-[12px] font-semibold uppercase tracking-[0.05em] text-muted">En çok satanlar</h3>
               <ol className="space-y-2">
                 {summary.top.map((t) => (
@@ -105,7 +105,7 @@ export function StockSales({
 
           <section>
             <h3 className="mb-2 text-[12px] font-semibold uppercase tracking-[0.05em] text-muted">Satışlar</h3>
-            <ul className="divide-y divide-line rounded-card border border-line bg-surface">
+            <ul className="divide-y divide-line rounded-card border border-hairline bg-surface">
               {rows.slice(0, 300).map((r) => {
                 const n = Math.abs(r.qty);
                 return (
@@ -136,7 +136,7 @@ export function StockSales({
 
 function Figure({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-card border border-line bg-surface px-4 py-3">
+    <div className="rounded-card border border-hairline bg-surface px-4 py-3">
       <p className="text-[12px] font-semibold uppercase tracking-[0.05em] text-muted">{label}</p>
       <p className="mt-1 text-[22px] font-semibold tabular-nums tracking-tight text-ink">{value}</p>
     </div>

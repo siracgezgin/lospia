@@ -176,7 +176,7 @@ export function OrderReviewEditor({
       </div>
 
       {/* ÜST BİLGİ — Excel'in 5. satırı: Sipariş / Sezon / Tarih. */}
-      <div className="mb-4 grid gap-3 rounded-card border border-line bg-surface p-3 shadow-card sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)] sm:p-4">
+      <div className="mb-4 grid gap-3 rounded-card border border-hairline bg-surface p-3 shadow-card sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)] sm:p-4">
         <label className="min-w-0">
           <FieldLabel>Sipariş / Referans</FieldLabel>
           <TextInput
@@ -258,7 +258,7 @@ export function OrderReviewEditor({
               key={it.id}
               id={`urun-${it.id}`}
               aria-label={`Ürün ${rowNo(index)}${it.code ? ` — ${it.code}` : ""}`}
-              className="scroll-mt-20 rounded-card border border-line bg-surface shadow-card"
+              className="scroll-mt-20 rounded-card border border-hairline bg-surface shadow-card"
             >
               {/* Kart başlığı: sıra · kod · grup · karar. Telefonda grup
                   ikinci satıra iner, karar sağ üstte kalır. */}

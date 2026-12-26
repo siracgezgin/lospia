@@ -152,7 +152,7 @@ function ProfileMenu({
       {open && (
         <div
           role="menu"
-          className="anim-fade-down absolute right-0 top-full z-50 mt-1.5 w-64 origin-top-right overflow-hidden rounded-card border border-line bg-surface shadow-pop"
+          className="anim-fade-down absolute right-0 top-full z-50 mt-1.5 w-64 origin-top-right overflow-hidden rounded-card border border-hairline bg-surface shadow-pop"
         >
           {/* Kimlik — ad + e-posta. Rol aşağıda BİR kez yazar. */}
           <div className="flex items-center gap-3 border-b border-line bg-surface-muted/60 px-4 py-3.5">
@@ -245,7 +245,7 @@ export function AppHeader({
        Başlık eskiden z-30'daydı; Planlama ızgarasının yapışkan satırı da
        z-30'daydı ve DOM'da sonra geldiği için profil menüsünün ÜSTÜNE
        çiziliyordu — menü kırpılmış görünüyordu (2026-08-20 geri bildirimi). */
-    <header className="relative z-40 flex h-14 shrink-0 items-center justify-between border-b border-line bg-surface px-4 sm:px-5">
+    <header className="relative z-40 flex h-14 shrink-0 items-center justify-between border-b border-hairline bg-surface px-4 sm:px-5">
       <div className="flex min-w-0 items-center gap-2.5">
         {/* key={pathname} — rota değişince başlık yumuşakça belirir.
             Eşleşme yoksa BOŞ bir <h1> çizilmez: ekran okuyucuya adsız başlık
@@ -253,7 +253,7 @@ export function AppHeader({
         {title && (
           <h1
             key={pathname}
-            className="anim-fade truncate text-[15px] font-semibold tracking-tight text-ink"
+            className="anim-fade truncate text-[15px] font-semibold tracking-tight text-ink sm:text-[17px]"
           >
             {title}
           </h1>

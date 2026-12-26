@@ -1,19 +1,19 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { Inter } from "next/font/google";
+import { Roboto } from "next/font/google";
 import { getAppBrandForHost } from "@/lib/branding";
 import "./globals.css";
 /* Zod hata mesajları Türkçe — istemci tarafı için. Sunucu tarafını
    instrumentation.ts kuruyor; ikisi de aynı dili konuşsun. */
 import "@/lib/utils/zod-tr";
 
-// Ürün yazı yüzü — Inter (variable). Ekran için çizilmiş nötr grotesk: küçük
-// puntoda ve yoğun tablolarda (planlama ızgarası, maliyet tablosu) Manrope'un
-// geometrik yuvarlaklığından daha okunaklı, kurumsal panel standardı. Türkçe
-// (latin-ext) tam destekli, tabular rakamları güçlü.
+// Ürün yazı yüzü — Roboto (variable, wght 100–900).
+// Sıraç (26.12.2026): "Yazı fontu olarak Roboto kullan, daha kaliteli olsun."
+// Ekran için çizilmiş, Türkçe (latin-ext) tam, rakamları varsayılan olarak
+// eşit genişlikte — tablolarda sütunlar kaymaz.
 // next/font self-host eder: harici istek yok, CLS yok.
-// (2026-08-17 kullanıcı kararı: Manrope → Inter + antialiasing kapatıldı.)
-const inter = Inter({
+// Geçmiş: Manrope → Inter (2026-08-17) → Roboto (2026-12-26).
+const roboto = Roboto({
   subsets: ["latin", "latin-ext"],
   variable: "--font-sans-face",
   display: "swap",
@@ -78,7 +78,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="tr" className={`h-full ${inter.variable}`} suppressHydrationWarning>
+    <html lang="tr" className={`h-full ${roboto.variable}`} suppressHydrationWarning>
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );

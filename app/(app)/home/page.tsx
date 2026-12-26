@@ -465,7 +465,7 @@ export default async function HomePage() {
       ) : (
         <div className="space-y-4">
           {/* ── 1. BUGÜN — sayfanın en değerli yeri ────────────────────── */}
-          <section className="overflow-hidden rounded-card border border-line bg-surface shadow-card">
+          <section className="overflow-hidden rounded-card border border-hairline bg-surface shadow-card">
             <div className="flex items-center justify-between gap-2 border-b border-hairline px-5 py-3">
               <h2 className="text-[12px] font-semibold uppercase tracking-[0.08em] text-brand-strong">Bugün</h2>
               <span className="text-[12px] text-subtle">{weekdayTr(todayIso)}</span>
@@ -568,7 +568,7 @@ function Panel({
   children: React.ReactNode;
 }) {
   return (
-    <section className="flex h-full flex-col overflow-hidden rounded-card border border-line bg-surface shadow-card">
+    <section className="flex h-full flex-col overflow-hidden rounded-card border border-hairline bg-surface shadow-card">
       <div className="flex items-center justify-between gap-2 border-b border-hairline px-5 py-3">
         <h2
           className={cn(

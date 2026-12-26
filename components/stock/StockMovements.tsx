@@ -57,7 +57,7 @@ export function StockMovements({
       {rows.length === 0 ? (
         <EmptyState icon={History} title="Henüz hareket yok" />
       ) : (
-        <ul className="divide-y divide-line rounded-card border border-line bg-surface">
+        <ul className="divide-y divide-line rounded-card border border-hairline bg-surface">
           {rows.map((r) => {
             const kind = MOVEMENT_KINDS.find((k) => k.key === r.kind);
             const meta = [

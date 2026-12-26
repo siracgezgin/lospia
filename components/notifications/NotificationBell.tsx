@@ -259,7 +259,7 @@ export function NotificationBell({ unreadCount: initialCount, notifications = []
         <div
           role="dialog"
           aria-label="Bildirimler"
-          className="anim-fade-down absolute right-0 top-11 z-50 w-[min(100vw-1.5rem,22rem)] overflow-hidden rounded-card border border-line bg-surface shadow-pop"
+          className="anim-fade-down absolute right-0 top-11 z-50 w-[min(100vw-1.5rem,22rem)] overflow-hidden rounded-card border border-hairline bg-surface shadow-pop"
         >
           {header}
           {errorRow}

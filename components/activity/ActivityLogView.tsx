@@ -354,7 +354,7 @@ export function ActivityLogView({
       </div>
 
       {/* ── Akış ─────────────────────────────────────────────────────────────── */}
-      <div key={filter} className="anim-fade divide-y divide-hairline overflow-hidden rounded-card border border-line bg-surface shadow-card">
+      <div key={filter} className="anim-fade divide-y divide-hairline overflow-hidden rounded-card border border-hairline bg-surface shadow-card">
         {groups.length === 0 ? (
           /* Üç ayrı sebep, üç ayrı cümle: hiç kayıt yok / arama tutmadı /
              süzgeç tuttu ama tür eşleşmedi. Hepsine "kayıt yok" demek

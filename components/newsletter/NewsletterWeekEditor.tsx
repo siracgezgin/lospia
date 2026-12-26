@@ -371,7 +371,7 @@ export function NewsletterWeekEditor({
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
         <div className="min-w-0 space-y-4">
           {/* ── Genel ─────────────────────────────────────────────────── */}
-          <section className="rounded-card border border-line bg-surface p-4 sm:p-5">
+          <section className="rounded-card border border-hairline bg-surface p-4 sm:p-5">
             <Field label="E-posta konusu">
               <TextInput
                 value={week.subject}
@@ -617,7 +617,7 @@ function BlockCard({
   );
 
   return (
-    <section className="rounded-card border border-line bg-surface p-4 sm:p-5">
+    <section className="rounded-card border border-hairline bg-surface p-4 sm:p-5">
       {/* Telefonda tür seçimi ile taşı/sil düğmeleri TEK satırda kalır
           (alt satıra düşünce her kartta boş bir şerit açılıyordu). */}
       <header className="mb-4 flex items-center gap-2">

@@ -22,7 +22,7 @@ export default function DashboardLoading() {
       {/* Kişi kartları — TileGrid compact ile aynı ölçü/aralık */}
       <div className="mb-5 grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8">
         {Array.from({ length: 8 }).map((_, i) => (
-          <div key={i} className="rounded-card border border-line bg-surface p-3 shadow-card">
+          <div key={i} className="rounded-card border border-hairline bg-surface p-3 shadow-card">
             <Skeleton className="mx-auto h-12 w-12 rounded-full" />
             <Skeleton className="mx-auto mt-2.5 h-3.5 w-4/5" />
           </div>
@@ -30,7 +30,7 @@ export default function DashboardLoading() {
       </div>
 
       {/* Tüm işler tablosu */}
-      <div className="rounded-card border border-line bg-surface shadow-card">
+      <div className="rounded-card border border-hairline bg-surface shadow-card">
         <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-2.5">
           <Skeleton className="h-4 w-20" />
           <Skeleton className="h-8 w-full max-w-xs rounded-control" />

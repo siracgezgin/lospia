@@ -89,7 +89,7 @@ export function MeetingUndoBar({
     /* Alt gezinmenin ÜSTÜNDE (mb-bottom-nav): telefonda şerit sekmeleri
        kapatmasın. z-[110] → pop-up katmanının (z-100) da üstünde. */
     <div className="mb-bottom-nav pointer-events-none fixed inset-x-0 bottom-4 z-[110] flex justify-center px-4 md:mb-0">
-      <div className="anim-fade-up pointer-events-auto flex max-w-full items-center gap-3 rounded-card border border-line bg-surface px-4 py-2.5 shadow-pop">
+      <div className="anim-fade-up pointer-events-auto flex max-w-full items-center gap-3 rounded-card border border-hairline bg-surface px-4 py-2.5 shadow-pop">
         <span className="min-w-0 truncate text-[13.5px] text-ink">
           <span className="font-medium">{name}</span> silindi.
           {error && <span className="ml-2 text-danger">{error}</span>}

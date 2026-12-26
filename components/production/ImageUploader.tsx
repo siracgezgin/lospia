@@ -173,7 +173,7 @@ export function ImageUploader({
           {mine.length > 0 ? (
             <div className="space-y-2">
               {mine.map((img) => (
-                <div key={img.path} className="group relative overflow-hidden rounded-card border border-line bg-surface-muted transition-[border-color] duration-150 ease-standard hover:border-line-strong">
+                <div key={img.path} className="group relative overflow-hidden rounded-card border border-hairline bg-surface-muted transition-[border-color] duration-150 ease-standard hover:border-line-strong">
                   {/* Büyütme bir DÜĞMEDİR (klavye + ekran okuyucu); görsel
                       dekoratif kalır. */}
                   <button
@@ -236,7 +236,7 @@ export function ImageUploader({
            Büyütme düğme, silme parmakta hep görünür. */
         <div className="flex flex-wrap gap-2">
           {mine.map((img) => (
-            <div key={img.path} className="group relative size-24 overflow-hidden rounded-card border border-line bg-surface-muted transition-[border-color] duration-150 ease-standard hover:border-line-strong">
+            <div key={img.path} className="group relative size-24 overflow-hidden rounded-card border border-hairline bg-surface-muted transition-[border-color] duration-150 ease-standard hover:border-line-strong">
               <button
                 type="button"
                 onClick={() => setLightbox(img.url)}

@@ -104,7 +104,7 @@ export function DeliveryTable({
   }, [tasks, nameOf, sort, dir, deferredQuery, showWho]);
 
   return (
-    <div className="rounded-card border border-line bg-surface shadow-card">
+    <div className="rounded-card border border-hairline bg-surface shadow-card">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5">
         <h2 className="text-[13.5px] font-semibold tracking-tight text-ink">
           {showWho ? "Tüm işler" : "İşlerim"}

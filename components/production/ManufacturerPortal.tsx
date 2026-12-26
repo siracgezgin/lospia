@@ -55,7 +55,7 @@ const LONG_FIELDS: { key: string; label: string }[] = [
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-card border border-line bg-surface p-4">
+    <section className="rounded-card border border-hairline bg-surface p-4">
       <h2 className="mb-2.5 text-[12px] font-semibold uppercase tracking-[0.08em] text-subtle">{title}</h2>
       {children}
     </section>

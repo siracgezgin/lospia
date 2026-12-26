@@ -145,7 +145,7 @@ export function ContactMatchingPanel({ contacts, members }: Props) {
   const unlinked = contacts.filter((c) => !c.user_id).length;
 
   return (
-    <div className="anim-fade-up mb-4 overflow-hidden rounded-card border border-line bg-surface shadow-card">
+    <div className="anim-fade-up mb-4 overflow-hidden rounded-card border border-hairline bg-surface shadow-card">
       <div className="flex items-center gap-2 border-b border-hairline bg-surface-muted px-4 py-2.5">
         <UserPlus size={15} className="text-brand" aria-hidden />
         <h2 className="text-[13.5px] font-semibold tracking-tight text-ink">Kişi eşleştirme</h2>

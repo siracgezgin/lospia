@@ -187,7 +187,7 @@ function CategoryGroup({
   const [open, setOpen] = useState(true);
 
   return (
-    <div className="anim-fade-up overflow-hidden rounded-card border border-line bg-surface shadow-card">
+    <div className="anim-fade-up overflow-hidden rounded-card border border-hairline bg-surface shadow-card">
       {/* Katlanır başlık — segment düğmesi, class-only. */}
       <button
         type="button"
@@ -417,7 +417,7 @@ export function RulesView({
         )}
 
         {optimisticRules.length === 0 && !adding ? (
-          <div className="anim-fade-up rounded-card border border-line bg-surface shadow-card">
+          <div className="anim-fade-up rounded-card border border-hairline bg-surface shadow-card">
             <EmptyState
               icon={BookOpen}
               title="Henüz kural yok."
@@ -426,7 +426,7 @@ export function RulesView({
           </div>
         ) : q && visibleRules.length === 0 ? (
           /* Kural var ama arama tutmadı — "henüz kural yok" demek yanıltıcı. */
-          <div className="anim-fade-up rounded-card border border-line bg-surface shadow-card">
+          <div className="anim-fade-up rounded-card border border-hairline bg-surface shadow-card">
             <EmptyState icon={Search} title="Eşleşen kural yok." description="Aramayı değiştirin." />
           </div>
         ) : (
