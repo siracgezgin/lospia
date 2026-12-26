@@ -1,20 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import {
-  Bold, Italic, Underline, Strikethrough, Subscript, Superscript,
-  List, ListOrdered, IndentIncrease, IndentDecrease,
-  AlignLeft, AlignCenter, AlignRight, AlignJustify,
-  Link2, Link2Off, Undo2, Redo2, Loader2, Check, FileDown, Printer, Eraser,
-  Palette, ImagePlus, Highlighter, Minus, Table as TableIcon,
-  SlidersHorizontal, Rows3, Columns3, Trash2, FolderOpen, ArchiveRestore,
-  type LucideIcon,
-} from "lucide-react";
+import { AlertCircle, ArchiveRestore, Check, CloudOff, FileDown, Loader2, Printer, RotateCw, X } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
-import { Button, IconButton } from "@/components/ui/Button";
-import { SelectInput, TextInput } from "@/components/ui/Field";
+import { Button } from "@/components/ui/Button";
 import { useConfirm } from "@/components/ui/useConfirm";
+import { useRememberedViews } from "@/lib/nav/nav-memory";
+import { PresenceBar } from "@/components/ui/PresenceBar";
+import { OfficeBarButton, OfficeFrame, OfficeName, OfficeStatusBar, OfficeTitleBar, OfficeZoom } from "@/components/office/Office";
 import { saveTeamworkDoc, uploadDocImage, unarchiveOperationDocument } from "@/lib/actions/documents";
 import { sanitizeRichText } from "@/lib/office/sanitize-html";
 import { bodyRev } from "@/components/documents/doc-rev";
@@ -23,24 +17,64 @@ import { bodyRev } from "@/components/documents/doc-rev";
    ekrana İngilizce "An unexpected response was received from the server"
    düşüyordu — sunucudaki nazik Türkçe uyarıya hiç sıra gelmiyordu. */
 import { prepareImageUpload, DOC_IMAGE_TYPES, DOC_IMAGE_ACCEPT } from "@/lib/utils/compress-image";
-import { PresenceBar } from "@/components/ui/PresenceBar";
+import { cleanSetup, CM, openBody, PAGE_GAP, pageBox, setupMark, type PageSetup } from "./word/setup";
+import { paginate, unpaginate } from "./word/paginate";
+import { DOC_CSS, legacyDocCss, printCss } from "./word/css";
+import { carlito } from "./word/fonts";
 import {
-  DOC_FONTS, DOC_FONT_SIZES, DOC_LINE_SPACING,
-  DOC_BASE_FONT_PT, DOC_BASE_LINE_HEIGHT,
-} from "@/lib/office/constants";
+  blocksIn, caretIn, cleanHtml, closestIn, currentCell, ensureParagraphs, escapeHtml, FONTS, hexOf, inlineStyles,
+  lineHeightOf, liveRange, moveCell, NO_FMT, normalizeFontTags, readFmt, sameFmt, scrubInlined, SIZES, STYLES, textBeforeCaret, upgradeHeadings,
+  type Fmt, type StyleKey,
+} from "./word/dom";
+import { WordRibbon, type RibbonTab, type WordActions } from "./word/WordRibbon";
+import { useKeyLabel } from "@/lib/utils/use-key-label";
+import { LAYER_ID } from "./word/RibbonBits";
+import { Ruler } from "./word/Ruler";
+import { FindPanel } from "./word/FindPanel";
+import { LinkDialog, type LinkDraft } from "./word/LinkDialog";
+import { ImageBox } from "./word/ImageBox";
+import { columnResizer, keepWidths } from "./word/columns";
 
 interface Props {
-  /** "← Geri" — başlık satırının soluna konur; ayrı bir satır açmasın. */
-  backSlot?: React.ReactNode;
   docId: string;
   initialTitle: string;
   initialBody: string;
   /** "AF Teamwork › Föyler" — NEREYE kaydedildiği. Aslı Hanım (2026-09-07):
    *  "Nereye kaydetti?" Otomatik kayıt sessizdi ve hedefi söylemiyordu. */
-  savedTo?: string | null;
+  savedTo: string;
+  /** Yazının klasörü; klasörü yoksa AF Teamwork. */
+  backHref: string;
+  backLabel: string;
   readOnly?: boolean;
   /** Bakan kişinin kimliği — "kimle birlikte çalışıyorum" şeridi için. */
   me: { userId: string; name: string; color: string | null; photo: string | null };
+}
+
+/** Bu komutlar CSS üretmeli (<font> ya da <blockquote> değil). */
+const CSS_COMMANDS = new Set([
+  "foreColor", "hiliteColor", "fontName", "fontSize", "justifyLeft", "justifyCenter", "justifyRight", "justifyFull", "indent", "outdent",
+]);
+/** Bu komutlar metni bir bloktan ötekine TAŞIR; tarayıcı eski biçimi satıra yapıştırır. */
+const MOVING_COMMANDS = new Set(["insertUnorderedList", "insertOrderedList", "indent", "outdent", "formatBlock", "delete"]);
+const INDENT = 1.27;                    // cm — Word'ün varsayılan sekme durağı
+const LETTER = /[\p{L}\p{N}]/u;
+const countWords = (t: string) => { const s = t.replace(/\u00a0/g, " ").trim(); return s ? s.split(/\s+/).length : 0; };
+
+/* Yakınlaştırma ve cetvel tercihi TARAYICIDA yaşar (cihaz başına), Word gibi. */
+const ZOOM_KEY = "af.word.zoom", RULER_KEY = "af.word.ruler";
+const onStorage = (cb: () => void) => { window.addEventListener("storage", cb); return () => window.removeEventListener("storage", cb); };
+const recall = (k: string) => { try { return window.localStorage.getItem(k); } catch { return null; } };
+const remember = (k: string, v: string) => { try { window.localStorage.setItem(k, v); } catch { /* gizli sekme */ } };
+const onFullscreen = (cb: () => void) => { document.addEventListener("fullscreenchange", cb); return () => document.removeEventListener("fullscreenchange", cb); };
+
+/** Tıklanan noktaya en yakın imleç yeri. */
+function caretAt(x: number, y: number): { node: Node; offset: number } | null {
+  if (document.caretPositionFromPoint) {
+    const p = document.caretPositionFromPoint(x, y);
+    return p && { node: p.offsetNode, offset: p.offset };
+  }
+  const r = document.caretRangeFromPoint?.(x, y);
+  return r ? { node: r.startContainer, offset: r.startOffset } : null;
 }
 
 /**
@@ -48,13 +82,17 @@ interface Props {
  *
  * Aslı Hanım (2026-08-28): "Excel'in yanına Word'ü de gir… Bize sunum yaparken
  * biz buradan açalım, Alev'in mailini okuyalım, revize verelim ve o bir format
- * olarak hazırlansın." Yani yazı sistemde AÇILIP DÜZENLENEBİLMELİ.
+ * olarak hazırlansın." Sıraç (26.12.2026): "Word, Word'ün aynısı, ekranı
+ * tamamen büyük." Ekran açılır açılmaz bütün pencereyi kaplar: mavi başlık
+ * çubuğu, sekmeli şerit, gri masanın üstünde A4 yaprak, altta durum çubuğu.
  *
- * Sıraç (2026-09-05): "Word artık Word gibi çalışmalı." Eksik olan ne varsa
- * eklendi: yazı tipi ve PUNTO, satır aralığı, girinti, hizalama, üstü çizili,
- * alt/üst simge, yatay çizgi, TABLO (satır/sütun ekle-sil), bağlantı düzenleme,
- * kelime sayacı, kısayollar (Ctrl+B/I/U/K/S/Z/Y, listede Tab), Word'den
- * yapıştırmada biçimin korunması ve düzgün bir A4 çıktısı.
+ * PARÇALAR (components/documents/word):
+ *   setup     sayfa yapısı (yönlendirme, kenar boşluğu) ve gövdedeki işareti
+ *   paginate  yazıyı DOM'a dokunmadan yapraklara böler
+ *   css       Word'ün "Normal" şablonu + kâğıt çıktısı
+ *   dom       yazı tipi / punto / stil sözlüğü, seçimi okuyan işlevler
+ *   WordRibbon · Ruler · FindPanel · LinkDialog · ImageBox — görünen parçalar
+ * İş burada yapılır: kayıt, komutlar, klavye.
  *
  * Yeni bağımlılık YOK (proje kuralı): tarayıcının kendi `contentEditable`'ı +
  * `document.execCommand`. execCommand resmen "deprecated" ama tüm tarayıcılarda
@@ -69,32 +107,55 @@ interface Props {
  * sayfadan ayrılırken. Kaydedilmemiş değişiklik varken sekme kapanmaz.
  */
 export function DocEditor({
-  docId, initialTitle, initialBody, savedTo = null, readOnly = false, backSlot, me,
+  docId, initialTitle, initialBody, savedTo, backHref, backLabel, readOnly = false, me,
 }: Props) {
   const router = useRouter();
+  const key = useKeyLabel();
   const { ask, dialog } = useConfirm();
+  /* Klasörü olmayan yazıdan dönünce AF Teamwork'ün son açık kutusuna gidilir
+     (bkz. lib/nav/nav-memory) — kökten başlamak yerine. */
+  const views = useRememberedViews();
+  const back = backHref.includes("?") ? backHref : views[backHref] ?? backHref;
   const bodyRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLDivElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const gapsRef = useRef<HTMLDivElement>(null);
+  const rulesRef = useRef<HTMLStyleElement>(null);
   const imageRef = useRef<HTMLInputElement>(null);
-  const linkRef = useRef<HTMLInputElement>(null);
+
+  const [opened] = useState(() => openBody(initialBody));
+  const [setup, setSetupState] = useState<PageSetup>(opened.setup);
+  const setupRef = useRef(opened.setup);
 
   const [title, setTitle] = useState(initialTitle);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   /* ÇAKIŞMA: yazı açıkken başkası kaydetmiş. Kayıt durur (üzerine yazmaz),
      kullanıcı seçer — tablodaki düzenin aynısı. */
   const [conflict, setConflict] = useState(false);
   const [fmt, setFmt] = useState<Fmt>(NO_FMT);
-  const [panel, setPanel] = useState<Panel>(null);
-  const [linkUrl, setLinkUrl] = useState("");
-  const [linkError, setLinkError] = useState<string | null>(null);
-  const [showMore, setShowMore] = useState(false);
+  const [tab, setTab] = useState<RibbonTab>("home");
+  const [link, setLink] = useState<LinkDraft | null>(null);
+  const [find, setFind] = useState<{ replace: boolean } | null>(null);
+  const [version, setVersion] = useState(0);
+  const [img, setImgState] = useState<HTMLImageElement | null>(null);
+  const imgRef = useRef<HTMLImageElement | null>(null);
+  const setImg = useCallback((el: HTMLImageElement | null) => { imgRef.current = el; setImgState(el); }, []);
+  const [painting, setPainting] = useState(false);
+  const [lastColor, setLastColor] = useState("#ff0000");
+  const [lastMark, setLastMark] = useState("#ffff00");
   const [busyImage, setBusyImage] = useState(false);
   const [unarchiving, setUnarchiving] = useState(false);
-  const [unarchiveError, setUnarchiveError] = useState<string | null>(null);
   const [counts, setCounts] = useState({ words: 0, chars: 0 });
-  const [empty, setEmpty] = useState(true);
+  const [selected, setSelected] = useState(0);
+  const [empty, setEmpty] = useState(false);
+  const [pages, setPages] = useState(1);
+  const [page, setPage] = useState(1);
+  const [view, setView] = useState({ w: 0, h: 0 });
+  /** Yazı ve yaprak düğümleri — render'da gereken yerler (bul, resim çerçevesi). */
+  const [nodes, setNodes] = useState<{ body: HTMLElement; sheet: HTMLElement } | null>(null);
 
   const titleRef = useRef(initialTitle);
   const dirtyRef = useRef(false);
@@ -104,15 +165,86 @@ export function DocEditor({
   const paintedRef = useRef(false);
   const saveTimer = useRef<number | null>(null);
   const countTimer = useRef<number | null>(null);
-  const savedTimer = useRef<number | null>(null);
   const rangeRef = useRef<Range | null>(null);
   const flushRef = useRef<() => void>(() => {});
   /** Editörün bildiği son SUNUCU gövdesinin parmak izi. */
   const revRef = useRef(bodyRev(initialBody));
   const conflictRef = useRef(false);
   const forceRef = useRef(false);
+  /** Yoldaki kayıt; ekrandan çıkarken son yazılanlar bunun arkasına dizilir. */
+  const flightRef = useRef<Promise<void>>(Promise.resolve());
+  /** İstek sunucuya hiç ulaşmadı; bağlantı dönünce kendiliğinden denenir. */
+  const [unreachable, setUnreachable] = useState(false);
   /** "Yenile" denince tarayıcının "kaydedilmemiş değişiklik" sorusu çıkmasın. */
   const leavingRef = useRef(false);
+  const frameRef = useRef(0);
+  const scrollFrame = useRef(0);
+  const flowRef = useRef(false);
+  /** Yazarken bölünme değişti: imleç sonraki yaprağa geçtiyse görünür kalsın. */
+  const followRef = useRef(false);
+  const paintRef = useRef<Fmt | null>(null);
+  /** Seçim yokken seçilen punto: sıradaki harfle birlikte uygulanır. */
+  const nextSize = useRef<string | null>(null);
+
+  /* ── Görünüm: yakınlaştırma, cetvel, telefon ────────────────────────── */
+
+  const box = pageBox(setup);
+  const flow = view.w > 0 && view.w < 700;
+  const fit = view.w ? Math.max(40, Math.floor(((view.w - 40) / box.w) * 100)) : 100;
+  const storedZoom = Number(useSyncExternalStore(onStorage, () => recall(ZOOM_KEY), () => null)) || null;
+  const storedRuler = useSyncExternalStore(onStorage, () => recall(RULER_KEY), () => null);
+  const [pickedZoom, setPickedZoom] = useState<number | null>(null);
+  const [pickedRuler, setPickedRuler] = useState<boolean | null>(null);
+  /* Geniş ekranda sayfa %120 açılır — Word'ün de büyük ekranda yaptığı gibi
+     yazı rahat okunur; dar pencerede yaprak sığacak kadar küçülür. */
+  const zoom = pickedZoom ?? (flow ? 100 : Math.min(storedZoom ?? (view.w >= 1500 ? 120 : 100), fit));
+  const factor = (zoom / 100) * (flow ? 1.12 : 1);
+  const showRuler = !flow && (pickedRuler ?? storedRuler !== "0");
+  const fullscreen = useSyncExternalStore(onFullscreen, () => !!document.fullscreenElement, () => false);
+
+  const changeZoom = useCallback((v: number) => {
+    setPickedZoom(v);
+    if (!flowRef.current) remember(ZOOM_KEY, String(v));
+  }, []);
+
+  const readPage = useCallback(() => {
+    const c = canvasRef.current, s = sheetRef.current;
+    if (!c || !s) return;
+    const b = pageBox(setupRef.current), sr = s.getBoundingClientRect(), cr = c.getBoundingClientRect();
+    const mid = (cr.top + cr.height / 2 - sr.top) / (sr.width / b.w || 1);
+    setPage(Math.max(1, Math.floor(mid / (b.h + PAGE_GAP)) + 1));
+  }, []);
+
+  /** Yazıyı yapraklara yeniden böler. Yalnız ölçüm ve stil; DOM'a dokunmaz. */
+  const relayout = useCallback((): number => {
+    const body = bodyRef.current, gaps = gapsRef.current, sheet = sheetRef.current, rules = rulesRef.current;
+    if (!body || !gaps || !sheet || !rules) return 1;
+    if (flowRef.current) { unpaginate({ body, gaps, sheet, rules }); return 1; }
+    return paginate({ body, gaps, sheet, rules }, pageBox(setupRef.current));
+  }, []);
+
+  const showCaret = useCallback(() => {
+    const c = canvasRef.current, sel = window.getSelection();
+    if (!c || !sel?.rangeCount || !bodyRef.current?.contains(sel.focusNode)) return;
+    const r = sel.getRangeAt(0).cloneRange();
+    r.collapse(sel.focusNode === r.startContainer && sel.focusOffset === r.startOffset);
+    const n = sel.focusNode!;
+    /* Boş satırda aralığın kutusu yoktur; satırın kendisi ölçülür. */
+    const at = r.getClientRects()[0] ?? (n.nodeType === 1 ? (n as HTMLElement) : n.parentElement!).getBoundingClientRect();
+    const v = c.getBoundingClientRect();
+    if (at.bottom > v.bottom - 24) c.scrollBy({ top: at.bottom - v.bottom + Math.min(120, v.height / 4) });
+    else if (at.top < v.top + 30) c.scrollBy({ top: at.top - v.top - 60 });
+  }, []);
+
+  const scheduleLayout = useCallback(() => {
+    if (frameRef.current) return;
+    frameRef.current = window.requestAnimationFrame(() => {
+      frameRef.current = 0;
+      setPages(relayout());
+      if (followRef.current) { followRef.current = false; showCaret(); }
+      readPage();
+    });
+  }, [readPage, relayout, showCaret]);
 
   /* ── Sayaç ve boşluk durumu ─────────────────────────────────────────── */
 
@@ -120,17 +252,13 @@ export function DocEditor({
     const el = bodyRef.current;
     if (!el) return;
     const text = (el.innerText ?? "").replace(/\u00a0/g, " ");
-    const trimmed = text.trim();
-    setCounts({
-      words: trimmed ? trimmed.split(/\s+/).length : 0,
-      chars: text.replace(/\n/g, "").length,
-    });
-    setEmpty(!trimmed && !el.querySelector("img, table, hr"));
+    setCounts({ words: countWords(text), chars: text.replace(/\n/g, "").length });
+    setEmpty(!text.trim() && !el.querySelector("img,table,hr,li"));
   }, []);
 
   const scheduleCount = useCallback(() => {
     if (countTimer.current) window.clearTimeout(countTimer.current);
-    countTimer.current = window.setTimeout(recount, 400);
+    countTimer.current = window.setTimeout(() => { recount(); setVersion((v) => v + 1); }, 300);
   }, [recount]);
 
   /* ── Kaydetme ───────────────────────────────────────────────────────── */
@@ -148,14 +276,17 @@ export function DocEditor({
     if (conflictRef.current && !forceRef.current) return;   // çözülene kadar yazma
     savingRef.current = true;
     queuedRef.current = false;
+    let landed = () => {};
+    flightRef.current = new Promise<void>((r) => { landed = r; });
     dirtyRef.current = false;             // buradan sonraki her tuş yeniden kirletir
     if (mountedRef.current) { setSaving(true); setError(null); }
 
     try {
       const res = await saveTeamworkDoc(docId, {
         title: titleRef.current.trim() || "Adsız yazı",
-        body: el.innerHTML,
+        body: setupMark(setupRef.current) + cleanHtml(el),
       }, forceRef.current ? undefined : revRef.current);
+      if (mountedRef.current) setUnreachable(false);
       if ("error" in res) {
         dirtyRef.current = true;
         if (res.conflict) {
@@ -173,30 +304,35 @@ export function DocEditor({
       if (mountedRef.current) {
         setConflict(false);
         setDirty(dirtyRef.current);
-        if (!dirtyRef.current) {
-          setSaved(true);
-          if (savedTimer.current) window.clearTimeout(savedTimer.current);
-          savedTimer.current = window.setTimeout(() => setSaved(false), 1800);
-        }
       }
       if (announce) router.refresh();      // liste önizlemesi tazelensin
     } catch {
       dirtyRef.current = true;
       if (mountedRef.current) {
-        setError("Kaydedilemedi. Bağlantınızı kontrol edip tekrar deneyin.");
+        setError(navigator.onLine ? "Sunucuya ulaşılamadı. Birazdan yeniden denenecek." : "İnternet yok. Bağlantı gelince kendiliğinden kaydedilecek.");
         setDirty(true);
+        setUnreachable(true);
       }
     } finally {
       savingRef.current = false;
+      landed();
       if (mountedRef.current) setSaving(false);
       /* Kaydederken yazmaya devam edildiyse bir tur daha at. HATADA otomatik
          denemeyiz: sunucu hayır diyorsa saniyede bir aynı hatayı basmak
-         kullanıcıyı bilgilendirmez, yalnız yorar — "Kaydet" düğmesi elinde. */
+         kullanıcıyı bilgilendirmez, yalnız yorar — "Tekrar dene" elinde. */
       if (queuedRef.current) { queuedRef.current = false; scheduleSave(700); }
     }
   }, [docId, readOnly, router, scheduleSave]);
 
   useEffect(() => { flushRef.current = () => { void flush(false); }; });
+
+  useEffect(() => {
+    if (!unreachable) return;
+    const again = () => flushRef.current();
+    window.addEventListener("online", again);
+    const timer = window.setInterval(again, 10_000);
+    return () => { window.removeEventListener("online", again); window.clearInterval(timer); };
+  }, [unreachable]);
 
   /** Yazmayı bırakınca kaydet — her tuşta sunucuya gitmeyelim. */
   const touch = useCallback(() => {
@@ -205,7 +341,8 @@ export function DocEditor({
     setDirty(true);
     scheduleSave();
     scheduleCount();
-  }, [readOnly, scheduleSave, scheduleCount]);
+    scheduleLayout();
+  }, [readOnly, scheduleSave, scheduleCount, scheduleLayout]);
 
   /** "Benimkini kaydet" — sunucudakinin üzerine bilerek yazar. */
   const overwrite = useCallback(() => {
@@ -215,7 +352,7 @@ export function DocEditor({
     void flush(true);
   }, [flush, readOnly]);
 
-  /** Ctrl+S / "Kaydet" — bekleyen zamanlayıcıyı iptal edip hemen yazar. */
+  /** ⌘S / "Kaydet" — bekleyen zamanlayıcıyı iptal edip hemen yazar. */
   const saveNow = useCallback(() => {
     if (readOnly) return;
     if (saveTimer.current) window.clearTimeout(saveTimer.current);
@@ -235,14 +372,19 @@ export function DocEditor({
       mountedRef.current = false;
       if (saveTimer.current) window.clearTimeout(saveTimer.current);
       if (countTimer.current) window.clearTimeout(countTimer.current);
-      if (savedTimer.current) window.clearTimeout(savedTimer.current);
+      if (frameRef.current) { window.cancelAnimationFrame(frameRef.current); frameRef.current = 0; }
       /* Çakışma çözülmeden çıkılıyorsa yazılmaz: kullanıcı uyarıyı gördü ve
          "Benimkini kaydet" demedi. Aksi hâlde korumalı son yazma denenir. */
       if (dirtyRef.current && el && !readOnly && !conflictRef.current) {
-        void saveTeamworkDoc(docId, {
+        const last = {
           title: titleRef.current.trim() || "Adsız yazı",
-          body: el.innerHTML,
-        }, revRef.current).catch(() => { /* ekran gitti; uyarıyı gösterecek yer yok */ });
+          body: setupMark(setupRef.current) + cleanHtml(el),
+        };
+        /* Bir kayıt yoldaysa önce o bitsin: sürüm ondan gelir. Beklenmeden
+           gönderilen son yazılanlar "başka yerde değişti" sayılıp düşüyordu. */
+        void flightRef.current
+          .then(async () => { if (!conflictRef.current) await saveTeamworkDoc(docId, last, revRef.current); })
+          .catch(() => { /* ekran gitti; uyarıyı gösterecek yer yok */ });
       }
     };
   }, [docId, readOnly]);
@@ -258,65 +400,72 @@ export function DocEditor({
 
   /* Gövde YALNIZ bir kez yazılır. React her render'da innerHTML'i tazelerse
      imleç her tuş vuruşunda başa atlar — contentEditable'ın klasik tuzağı. */
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = bodyRef.current;
     if (!el || paintedRef.current) return;
     paintedRef.current = true;
-    el.innerHTML = initialBody || "";
-    recount();
+    /* Boş yazı bir paragrafla başlar: ilk harf de Word'deki gibi paragrafa düşer. */
+    el.innerHTML = opened.html.trim() || (readOnly ? "" : "<p><br></p>");
+    if (opened.legacy) upgradeHeadings(el);
+    /* Tabloyla ya da çizgiyle biten yazıda altına yazılacak bir satır kalsın. */
+    if (!readOnly && /^(TABLE|HR)$/.test(el.lastElementChild?.tagName ?? "")) el.insertAdjacentHTML("beforeend", "<p><br></p>");
     try { document.execCommand("defaultParagraphSeparator", false, "p"); } catch { /* eski tarayıcı */ }
-  }, [initialBody, recount]);
+    /* Word gibi: ekran açılınca imleç yazıdadır. Telefonda klavye fırlamasın. */
+    if (!readOnly && window.matchMedia("(pointer: fine)").matches) {
+      el.focus({ preventScroll: true });
+      if (el.firstElementChild) caretIn(el.firstElementChild);
+    }
+  }, [opened, readOnly]);
+
+  useLayoutEffect(() => {
+    flowRef.current = flow;
+    relayout();
+    scheduleLayout();
+  }, [flow, factor, setup, relayout, scheduleLayout]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current, body = bodyRef.current, sheet = sheetRef.current;
+    if (!canvas || !body || !sheet) return;
+    /* Görsel inince, yazı tipi gelince, pencere değişince yeniden bölünür. */
+    const ro = new ResizeObserver(() => {
+      setNodes((n) => n ?? { body, sheet });
+      setView((v) => (v.w === canvas.clientWidth && v.h === canvas.clientHeight ? v : { w: canvas.clientWidth, h: canvas.clientHeight }));
+      scheduleLayout();
+    });
+    ro.observe(canvas);
+    ro.observe(body);
+    void document.fonts?.ready.then(() => { if (mountedRef.current) { scheduleLayout(); recount(); } });
+    return () => ro.disconnect();
+  }, [recount, scheduleLayout]);
+
+  /* Yakınlaştırınca bakılan yer yerinde kalsın. */
+  const zoomedRef = useRef(factor);
+  useLayoutEffect(() => {
+    const c = canvasRef.current, was = zoomedRef.current;
+    zoomedRef.current = factor;
+    if (c && was !== factor && was > 0) c.scrollTop = c.scrollTop * (factor / was);
+  }, [factor]);
+
+  const onScroll = useCallback(() => {
+    if (scrollFrame.current) return;
+    scrollFrame.current = window.requestAnimationFrame(() => { scrollFrame.current = 0; readPage(); });
+  }, [readPage]);
 
   /* ── İmleçteki biçim ────────────────────────────────────────────────── */
 
   const refreshFmt = useCallback(() => {
     const el = bodyRef.current;
-    if (!el) return;
     const sel = window.getSelection();
-    const node = sel && sel.rangeCount ? sel.anchorNode : null;
-    const inside = !!node && el.contains(node);
-    if (inside && sel && sel.rangeCount) {
-      // Araç çubuğundaki bir açılır liste odağı çalınca seçim kaybolur;
-      // gövdedeki SON geçerli aralığı burada saklarız.
-      rangeRef.current = sel.getRangeAt(0).cloneRange();
-    }
-    if (!inside || readOnly) { setFmt((p) => (sameFmt(p, NO_FMT) ? p : NO_FMT)); return; }
-
-    const q = (c: string) => { try { return document.queryCommandState(c); } catch { return false; } };
-    let block = "";
-    try { block = String(document.queryCommandValue("formatBlock") ?? "").toLowerCase(); } catch { /* eski tarayıcı */ }
-
-    const anchor = node.nodeType === 1 ? (node as HTMLElement) : node.parentElement;
-    let font = "", size = "", spacing = "";
-    let link = false, inTable = false;
-    if (anchor) {
-      const cs = window.getComputedStyle(anchor);
-      const px = parseFloat(cs.fontSize);
-      if (Number.isFinite(px)) {
-        const pt = String(Math.round(px * 0.75));
-        size = DOC_FONT_SIZES.includes(pt) ? pt : "";
-      }
-      font = matchFont(cs.fontFamily);
-      const lh = parseFloat(cs.lineHeight);
-      if (Number.isFinite(lh) && Number.isFinite(px) && px > 0) {
-        const ratio = String(Math.round((lh / px) * 100) / 100);
-        spacing = DOC_LINE_SPACING.some((s) => s.value === ratio) ? ratio : "";
-      }
-      link = !!anchor.closest("a");
-      inTable = !!anchor.closest("table");
-    }
-
-    const next: Fmt = {
-      bold: q("bold"), italic: q("italic"), underline: q("underline"),
-      strike: q("strikeThrough"), sub: q("subscript"), sup: q("superscript"),
-      ul: q("insertUnorderedList"), ol: q("insertOrderedList"),
-      block: block === "div" ? "p" : block,
-      align: q("justifyCenter") ? "center" : q("justifyRight") ? "right"
-        : q("justifyFull") ? "justify" : q("justifyLeft") ? "left" : "",
-      font, size, spacing, link, inTable,
-    };
-    setFmt((prev) => (sameFmt(prev, next) ? prev : next));
-  }, [readOnly]);
+    /* Seçim yazının dışındaysa (şeritteki bir kutu, arama) son biçim kalır:
+       "Sonra: 8 nk" kutusuna yazarken değer sıfırlanmasın. */
+    if (!el || !sel?.rangeCount || !el.contains(sel.anchorNode)) return;
+    // Araç çubuğundaki bir açılır liste odağı çalınca seçim kaybolur;
+    // gövdedeki SON geçerli aralığı burada saklarız.
+    rangeRef.current = sel.getRangeAt(0).cloneRange();
+    const next = readFmt(el);
+    if (next) setFmt((prev) => (sameFmt(prev, next) ? prev : next));
+    setSelected(sel.isCollapsed ? 0 : countWords(sel.toString()));
+  }, []);
 
   useEffect(() => {
     let frame = 0;
@@ -333,19 +482,21 @@ export function DocEditor({
 
   /* ── Komutlar ───────────────────────────────────────────────────────── */
 
-  /** Gövdeyi odakla ve seçimi (araç çubuğuna kaydıysa) geri koy. */
+  /** Gövdeyi odakla ve seçimi (araç çubuğuna kaydıysa) geri koy. CANLI seçim
+   *  yazının içindeyse o geçerlidir; saklanan aralık bir kare geriden gelir. */
   const focusBody = useCallback(() => {
     const el = bodyRef.current;
-    if (!el) return el;
-    el.focus({ preventScroll: true });
     const sel = window.getSelection();
-    const saved = rangeRef.current;
-    if (sel && saved && el.contains(saved.commonAncestorContainer)) {
-      const cur = sel.rangeCount ? sel.getRangeAt(0) : null;
-      if (!cur || !el.contains(cur.commonAncestorContainer)) {
+    if (!el || !sel) return el;
+    const keep = liveRange(el, rangeRef.current)?.cloneRange();
+    el.focus({ preventScroll: true });
+    if (keep) {
+      const now = sel.rangeCount ? sel.getRangeAt(0) : null;
+      if (!now || now.compareBoundaryPoints(Range.START_TO_START, keep) !== 0 || now.compareBoundaryPoints(Range.END_TO_END, keep) !== 0) {
         sel.removeAllRanges();
-        sel.addRange(saved);
+        sel.addRange(keep);
       }
+      rangeRef.current = keep;
     }
     return el;
   }, []);
@@ -363,184 +514,380 @@ export function DocEditor({
     /* styleWithCSS: renk / hizalama / girinti komutları <font> ya da
        <blockquote> yerine stil üretsin. Temizleyici `style` içinden yalnız
        izinli özellikleri geçirir; <font> hiç izinli değil. */
+    const known = MOVING_COMMANDS.has(command) ? inlineStyles(el) : null;
     try { document.execCommand("styleWithCSS", false, CSS_COMMANDS.has(command) ? "true" : "false"); } catch { /* eski */ }
     try { document.execCommand(command, false, value); } catch { /* yoksay */ }
     normalizeFontTags(el);
+    if (known) scrubInlined(el, known);
     touch();
     refreshFmt();
   }, [focusBody, readOnly, refreshFmt, touch]);
 
-  /** Seçim varsa ona, yoksa imlecin bulunduğu paragrafa uygular. */
-  const applyTypography = useCallback((kind: "size" | "font", value: string) => {
-    if (readOnly || !value) return;
+  /** Seçim yoksa Word'deki gibi imlecin içinde durduğu SÖZCÜK biçimlenir;
+   *  sözcüğün dışındaysa biçim bundan sonra yazılana geçer. */
+  const onWord = useCallback((run: () => void) => {
     const el = focusBody();
-    if (!el) return;
-    ensureParagraphs(el);
     const sel = window.getSelection();
-    const collapsed = !sel || !sel.rangeCount || sel.isCollapsed;
+    if (!el || !sel) return;
+    const n = sel.anchorNode, o = sel.anchorOffset;
+    const inWord = sel.isCollapsed && n?.nodeType === 3 && LETTER.test((n as Text).data[o - 1] ?? "") && LETTER.test((n as Text).data[o] ?? "");
+    if (!inWord) { run(); return; }
+    sel.modify("move", "backward", "word");
+    sel.modify("extend", "forward", "word");
+    rangeRef.current = sel.getRangeAt(0).cloneRange();
+    run();
+    sel.collapseToEnd();
+    refreshFmt();
+  }, [focusBody, refreshFmt]);
 
-    if (collapsed) {
-      for (const b of blocksInSelection(el)) {
-        if (kind === "size") b.style.fontSize = `${value}pt`;
-        else b.style.fontFamily = value;
-      }
-    } else if (kind === "font") {
-      try { document.execCommand("styleWithCSS", false, "true"); } catch { /* eski */ }
-      try { document.execCommand("fontName", false, value); } catch { /* yoksay */ }
-    } else {
-      /* execCommand("fontSize") yalnız 1–7 kabul eder ve <font size> üretir.
-         7'yi işaret olarak kullanıp çıkan etiketleri gerçek punto taşıyan
-         <span>'a çeviriyoruz — Word'deki punto kutusunun karşılığı. */
-      try { document.execCommand("styleWithCSS", false, "false"); } catch { /* eski */ }
-      try { document.execCommand("fontSize", false, "7"); } catch { /* yoksay */ }
-      el.querySelectorAll<HTMLElement>('font[size="7"]').forEach((f) => {
-        const span = document.createElement("span");
-        span.style.fontSize = `${value}pt`;
-        while (f.firstChild) span.appendChild(f.firstChild);
-        f.replaceWith(span);
+  const setFont = useCallback((label: string) => {
+    const f = FONTS.find((x) => x.label === label);
+    if (!f) return;
+    onWord(() => exec("fontName", f.value));
+    setFmt((p) => ({ ...p, font: label }));
+  }, [exec, onWord]);
+
+  /** execCommand("fontSize") yalnız 1–7 kabul eder; en büyüğünü işaret olarak
+   *  kullanıp çıkan stili gerçek puntoya çeviriyoruz. */
+  const realSize = useCallback((el: HTMLElement, pt: string) => {
+    el.querySelectorAll<HTMLElement>('[style*="xxx-large"]').forEach((s) => { s.style.fontSize = `${pt}pt`; });
+  }, []);
+
+  const setSize = useCallback((pt: string) => {
+    if (!pt || readOnly) return;
+    onWord(() => {
+      const caret = window.getSelection()?.isCollapsed;
+      exec("fontSize", "7");
+      if (bodyRef.current) realSize(bodyRef.current, pt);
+      nextSize.current = caret ? pt : null;
+    });
+    setFmt((p) => ({ ...p, size: pt }));
+  }, [exec, onWord, readOnly, realSize]);
+
+  const stepSize = useCallback((dir: 1 | -1) => {
+    const cur = parseFloat(fmt.size) || 11;
+    const list = SIZES.map(Number);
+    const next = dir > 0 ? list.find((s) => s > cur) : [...list].reverse().find((s) => s < cur);
+    if (next) setSize(String(next));
+  }, [fmt.size, setSize]);
+
+  /** Rengi KALDIRIR (Otomatik / Renk yok): işaret rengiyle boyanıp işaret silinir;
+   *  böylece kalın, punto ve bağlantı yerinde kalır. */
+  const paintColor = useCallback((command: "foreColor" | "hiliteColor", hex: string | null) => {
+    onWord(() => {
+      if (hex) { exec(command, hex); return; }
+      const MARK = "#010203";
+      exec(command, MARK);
+      const el = bodyRef.current;
+      if (!el) return;
+      const prop = command === "foreColor" ? "color" : "background-color";
+      el.querySelectorAll<HTMLElement>("[style]").forEach((s) => {
+        if (hexOf(s.style.getPropertyValue(prop)) !== MARK) return;
+        s.style.removeProperty(prop);
+        if (!s.getAttribute("style")) s.removeAttribute("style");
       });
-    }
-    normalizeFontTags(el);
-    touch();
+    });
+    if (hex && command === "foreColor") setLastColor(hex);
+    if (hex && command === "hiliteColor") setLastMark(hex);
     refreshFmt();
-  }, [focusBody, readOnly, refreshFmt, touch]);
+  }, [exec, onWord, refreshFmt]);
 
-  const applySpacing = useCallback((value: string) => {
-    if (readOnly || !value) return;
-    const el = focusBody();
-    if (!el) return;
+  /** Seçimin dokunduğu bloklar — odak şeritteki bir kutudaysa saklanan aralıktan. */
+  const eachBlock = useCallback((run: (_b: HTMLElement) => void) => {
+    const el = bodyRef.current;
+    if (!el || readOnly) return;
     ensureParagraphs(el);
-    for (const b of blocksInSelection(el)) b.style.lineHeight = value;
+    for (const b of blocksIn(el, liveRange(el, rangeRef.current))) run(b);
     touch();
-    refreshFmt();
-  }, [focusBody, readOnly, refreshFmt, touch]);
+    const next = readFmt(el);
+    if (next) setFmt(next);
+  }, [readOnly, touch]);
+
+  /** Hücrenin çıplak metni paragrafa alınır: girinti ve aralık hücreye değil ona yazılır. */
+  const paragraphOf = (b: HTMLElement): HTMLElement => {
+    if (b.tagName !== "TD" && b.tagName !== "TH") return b;
+    const p = document.createElement("p");
+    p.append(...Array.from(b.childNodes));
+    b.append(p);
+    return p;
+  };
+
+  const setParagraph = useCallback((v: { before?: number; after?: number; left?: number; right?: number }) => {
+    eachBlock((b) => {
+      const p = paragraphOf(b);
+      if (v.before !== undefined) p.style.marginTop = `${v.before}pt`;
+      if (v.after !== undefined) p.style.marginBottom = `${v.after}pt`;
+      if (v.left !== undefined) p.style.marginLeft = v.left ? `${v.left}cm` : "";
+      if (v.right !== undefined) p.style.marginRight = v.right ? `${v.right}cm` : "";
+    });
+    setFmt((f) => ({ ...f, ...v }));
+  }, [eachBlock]);
 
   /**
    * Girinti. Listede tarayıcının iç içe liste davranışı doğrudur; DÜZ
    * paragrafta ise execCommand("indent") Chrome'da
-   * `<blockquote style="margin:0 0 0 40px;border:none;padding:0">` üretir.
-   * Temizleyici `margin`/`border`/`padding` kısayollarını geçirmediği için
-   * kaydettikten sonra girinti gider, geriye ALINTI kutusu kalırdı. Bu yüzden
-   * paragrafta girintiyi DOM üzerinden `margin-left` ile yazıyoruz (bu özellik
-   * temizleyicide izinli).
+   * `<blockquote style="margin:0 0 0 40px;border:none;padding:0">` üretir ve
+   * paragraf ALINTI olur. Bu yüzden girinti `margin-left` ile yazılır, Word
+   * gibi bir sonraki sekme durağına (1,27 cm).
    */
   const applyIndent = useCallback((dir: 1 | -1) => {
-    if (readOnly) return;
-    const el = focusBody();
-    if (!el) return;
-    ensureParagraphs(el);
-    const blocks = blocksInSelection(el);
-    if (blocks.some((b) => b.closest("li"))) {
+    const el = bodyRef.current;
+    if (readOnly || !el) return;
+    if (blocksIn(el, liveRange(el, rangeRef.current)).some((b) => b.closest("li"))) {
       exec(dir > 0 ? "indent" : "outdent");
       return;
     }
-    for (const b of blocks) {
-      const cur = parseFloat(b.style.marginLeft) || 0;
-      const next = Math.max(0, Math.min(240, cur + dir * 40));
-      b.style.marginLeft = next ? `${next}px` : "";
+    eachBlock((b) => {
+      const p = paragraphOf(b);
+      const cur = (parseFloat(getComputedStyle(p).marginLeft) || 0) / CM;
+      const next = dir > 0 ? (Math.floor(cur / INDENT + 0.02) + 1) * INDENT : (Math.ceil(cur / INDENT - 0.02) - 1) * INDENT;
+      p.style.marginLeft = next > 0.05 ? `${Math.round(Math.min(next, 12.7) * 100) / 100}cm` : "";
+    });
+  }, [eachBlock, exec, readOnly]);
+
+  const setStyle = useCallback((k: StyleKey) => {
+    const s = STYLES.find((x) => x.key === k);
+    if (!s || readOnly) return;
+    exec("formatBlock", s.tag.toUpperCase());
+    eachBlock((b) => {
+      const block = b.closest<HTMLElement>(s.tag) ?? b;
+      if (s.data) block.setAttribute("data-style", s.data); else block.removeAttribute("data-style");
+    });
+  }, [eachBlock, exec, readOnly]);
+
+  /** Word'ün "Tüm Biçimlendirmeyi Temizle"si: harf biçimi + paragraf Normal'e. */
+  const clearFormat = useCallback(() => {
+    const el = focusBody();
+    const sel = window.getSelection();
+    if (!el || !sel || readOnly) return;
+    const caret = sel.isCollapsed;
+    if (caret) {
+      const b = blocksIn(el, liveRange(el, null))[0];
+      /* Boş paragrafta silinecek harf yoktur; biçimi taşıyan boş <span> gider. */
+      if (b && !b.textContent && !b.querySelector("img,table")) { b.replaceChildren(document.createElement("br")); caretIn(b); }
+      else if (b) sel.selectAllChildren(b);
+      if (b) rangeRef.current = sel.getRangeAt(0).cloneRange();
+      nextSize.current = null;
+    }
+    exec("removeFormat");
+    exec("formatBlock", "P");
+    eachBlock((b) => { b.removeAttribute("style"); b.removeAttribute("data-style"); });
+    if (caret) sel.collapseToEnd();
+    refreshFmt();
+  }, [eachBlock, exec, focusBody, readOnly, refreshFmt]);
+
+  /* ── Biçim boyacısı ─────────────────────────────────────────────────── */
+
+  const stopPainting = useCallback(() => { paintRef.current = null; setPainting(false); }, []);
+
+  const paintSelection = useCallback(() => {
+    const f = paintRef.current, sel = window.getSelection();
+    if (!f || !sel) return;
+    if (sel.isCollapsed) { sel.modify("move", "backward", "word"); sel.modify("extend", "forward", "word"); }
+    if (sel.isCollapsed) return;
+    rangeRef.current = sel.getRangeAt(0).cloneRange();
+    stopPainting();
+    exec("removeFormat");
+    const font = FONTS.find((x) => x.label === f.font);
+    if (font && font.label !== "Calibri") exec("fontName", font.value);
+    if (f.size && f.size !== "11") { exec("fontSize", "7"); if (bodyRef.current) realSize(bodyRef.current, f.size); }
+    if (f.color && f.color !== "#000000") exec("foreColor", f.color);
+    if (f.mark) exec("hiliteColor", f.mark);
+    for (const [on, cmd] of [[f.bold, "bold"], [f.italic, "italic"], [f.underline, "underline"], [f.strike, "strikeThrough"], [f.sub, "subscript"], [f.sup, "superscript"]] as const) {
+      if (document.queryCommandState(cmd) !== on) exec(cmd);
+    }
+  }, [exec, realSize, stopPainting]);
+
+  /* ── Pano ───────────────────────────────────────────────────────────── */
+
+  /** Blok eklemeden önce imleci bloğa hazırlar. Tarayıcı, başlığın içindeyken
+   *  konan paragrafı ve tabloyu başlığın İÇİNE yerleştiriyor (hepsi mavi, iri).
+   *  Komutlar tarayıcınındır ki ⌘Z tek tek geri alabilsin. */
+  const openGround = useCallback(() => {
+    const el = bodyRef.current, sel = window.getSelection();
+    if (!el || !sel) return;
+    if (!sel.isCollapsed) {
+      document.execCommand("delete");
+      /* Bütün yazı seçilip değiştiriliyorsa geride boş bir madde kalır; yeni
+         içerik o maddenin içine girmesin. */
+      for (let li = closestIn(el, "li"), i = 0; li && !(li.textContent ?? "").trim() && i < 9; li = closestIn(el, "li"), i++) document.execCommand("outdent");
+      if (!closestIn(el, "p,li,td,th,h1,h2,h3,h4,h5,h6,blockquote,pre")) document.execCommand("formatBlock", false, "P");
+    }
+    const b = closestIn(el, "h1,h2,h3,h4,h5,h6,blockquote,pre,p[data-style]");
+    if (!b) return;
+    if ((b.textContent ?? "").trim()) document.execCommand("insertParagraph");
+    /* Tablo da silindiyse boş başlıkta iki satır kalıyor; biçim yalnız ilkine
+       işler, ikincisi başlık olarak dururdu. */
+    else for (let i = 0; i < 9 && b.querySelectorAll("br").length > 1; i++) document.execCommand("forwardDelete");
+    document.execCommand("formatBlock", false, "P");
+    closestIn(el, "p[data-style]")?.removeAttribute("data-style");
+  }, []);
+
+  /** Word / Google Docs'tan gelen biçim KORUNUR ama sunucudaki temizleyicinin
+   *  aynısından geçer: `mso-*`, script, sınıf, kimlik hiçbiri girmez. Word'ün
+   *  sayfa sonu (`<br style="page-break-before:always">`) bizim işarete döner. */
+  const insertClipboard = useCallback((html: string, text: string) => {
+    const el = bodyRef.current;
+    if (!el) return;
+    const clean = html ? sanitizeRichText(html.replace(/<br\b[^>]*page-break-before\s*:\s*always[^>]*>/gi, '<hr data-break="page">')) : "";
+    if (clean) {
+      if (/<(p|h[1-6]|ul|ol|table|hr|blockquote|pre|div)\b/i.test(clean)) openGround();
+      try { document.execCommand("insertHTML", false, clean); } catch { /* yoksay */ }
+      normalizeFontTags(el);
+    } else if (text) {
+      try { document.execCommand("insertText", false, text); } catch { /* yoksay */ }
     }
     touch();
     refreshFmt();
-  }, [exec, focusBody, readOnly, refreshFmt, touch]);
+  }, [openGround, refreshFmt, touch]);
 
-  /** Başlık/alıntı/kod: zaten o bloktaysa paragrafa döner. */
-  const setBlock = useCallback((tag: string) => {
-    exec("formatBlock", tag === "p" ? "P" : tag.toUpperCase());
-  }, [exec]);
+  /* Kapı BURADA durur, seçicide değil: yapıştırma yolu (onPaste) da aynı
+     yerden geçsin — panodan gelen ekran görüntüsü de korumasız kalmasın. */
+  const insertImages = useCallback(async (files: File[]) => {
+    if (readOnly || !files.length) return;
+    setNotice(null);
+    setBusyImage(true);
+    try {
+      for (const file of files) {
+        /* YAZI YOLU FÖY YOLUNDAN AYRI AYARLANIR. Föy fotoğrafı için doğru olan
+           (JPEG · 1600px · 0,72) belge görseli için yanlıştı: JPEG'in alfa kanalı
+           olmadığı için saydam PNG — macOS pencere ekran görüntüsü, şeffaf logo —
+           zeminini kaybediyor, 1600px + 0,72 ise yüksek-DPI ekran görüntüsündeki
+           METNİ okunmaz hâle getiriyordu. WEBP saydamlığı taşır; belge görseli
+           okunmak içindir, bu yüzden daha büyük ve daha az bozulmuş kalır. */
+        const prep = await prepareImageUpload(file, { accept: DOC_IMAGE_TYPES, mimeType: "image/webp", maxDim: 2000, quality: 0.85 });
+        if ("error" in prep) { setNotice(prep.error); continue; }
+        const fd = new FormData();
+        fd.append("file", prep.file);
+        const res = await uploadDocImage(fd);
+        if ("error" in res) { setNotice(res.error); continue; }
+        focusBody();
+        try { document.execCommand("insertHTML", false, `<img src="${escapeHtml(res.url)}" alt="" />`); } catch { /* yoksay */ }
+        refreshFmt();
+        touch();
+      }
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : "Resim yüklenemedi.");
+    } finally {
+      if (mountedRef.current) setBusyImage(false);
+    }
+  }, [focusBody, readOnly, refreshFmt, touch]);
 
-  const applyColor = useCallback((hex: string) => {
-    exec(panel === "mark" ? "hiliteColor" : "foreColor", hex);
-    setPanel(null);
-  }, [exec, panel]);
+  const paste = useCallback(async () => {
+    if (readOnly) return;
+    setNotice(null);
+    try {
+      const items = await navigator.clipboard.read();
+      let html = "", text = "";
+      const images: File[] = [];
+      for (const it of items) {
+        const image = it.types.find((t) => t.startsWith("image/"));
+        if (it.types.includes("text/html")) html += await (await it.getType("text/html")).text();
+        if (it.types.includes("text/plain")) text += await (await it.getType("text/plain")).text();
+        else if (image) images.push(new File([await it.getType(image)], `pano.${image.split("/")[1]}`, { type: image }));
+      }
+      focusBody();
+      if (images.length && !html) await insertImages(images); else insertClipboard(html, text);
+    } catch {
+      setNotice(`Tarayıcı panoyu okumaya izin vermedi. ${key("V")} ile yapıştırabilirsiniz.`);
+    }
+  }, [focusBody, insertClipboard, insertImages, key, readOnly]);
+
+  /* ── Ekle ───────────────────────────────────────────────────────────── */
+
+  /** Bloğu imlecin yerine koyar, konan düğümü döner. */
+  const insertBlock = useCallback((html: string): HTMLElement | null => {
+    const el = focusBody();
+    if (!el || readOnly) return null;
+    ensureParagraphs(el);
+    openGround();
+    try { document.execCommand("insertHTML", false, html); } catch { /* yoksay */ }
+    const node = el.querySelector<HTMLElement>("[data-new]");
+    node?.removeAttribute("data-new");
+    /* Ardında yazılacak bir satır her zaman kalsın. */
+    if (node && !node.nextElementSibling) {
+      const p = document.createElement("p");
+      p.append(document.createElement("br"));
+      node.after(p);
+    }
+    return node;
+  }, [focusBody, openGround, readOnly]);
+
+  const insertTable = useCallback((rows: number, cols: number) => {
+    /* İç içe tablo YOK: hücrenin içine tablo eklenince `table-layout:fixed`
+       ile iç tablo hücreyi taşırıyor ve Word çıktısı da bozuluyordu. */
+    focusBody();
+    if (currentCell(bodyRef.current)) { setNotice("Tablonun içine tablo eklenemez. Önce tablonun dışına çıkın."); return; }
+    setNotice(null);
+    const row = `<tr>${"<td><br></td>".repeat(cols)}</tr>`;
+    const t = insertBlock(`<table data-new><tbody>${row.repeat(rows)}</tbody></table>`) as HTMLTableElement | null;
+    const first = t?.rows[0]?.cells[0];
+    if (first) caretIn(first);
+    touch();
+    refreshFmt();
+  }, [focusBody, insertBlock, refreshFmt, touch]);
+
+  const insertPageBreak = useCallback(() => {
+    focusBody();
+    if (closestIn(bodyRef.current, "table,li")) { setNotice("Sayfa sonu listenin ya da tablonun içine konamaz."); return; }
+    setNotice(null);
+    const hr = insertBlock('<hr data-break="page" data-new>');
+    const next = hr?.nextElementSibling;
+    if (next) caretIn(next);
+    touch();
+    relayout();
+    next?.scrollIntoView({ block: "center" });
+    refreshFmt();
+  }, [focusBody, insertBlock, refreshFmt, relayout, touch]);
+
+  const insertText = useCallback((t: string) => exec("insertText", t), [exec]);
 
   /* ── Bağlantı ───────────────────────────────────────────────────────── */
 
-  const openLinkPanel = useCallback(() => {
+  const openLink = useCallback(() => {
     if (readOnly) return;
-    const el = bodyRef.current;
-    const sel = window.getSelection();
-    const node = sel && sel.rangeCount ? sel.anchorNode : null;
-    const anchor = node && el?.contains(node)
-      ? (node.nodeType === 1 ? (node as HTMLElement) : node.parentElement)?.closest("a")
-      : null;
-    setLinkUrl(anchor?.getAttribute("href") ?? "");
-    setLinkError(null);
-    setPanel("link");
-    window.setTimeout(() => linkRef.current?.focus(), 30);
-  }, [readOnly]);
-
-  const applyLink = useCallback(() => {
-    const raw = linkUrl.trim();
-    if (!raw) { setLinkError("Bir adres yazın."); return; }
-    const url = /^[a-z][a-z0-9+.-]*:/i.test(raw) ? raw : `https://${raw}`;
-    if (!/^(https?:|mailto:)/i.test(url)) {
-      setLinkError("Yalnız https:// ya da mailto: adresleri eklenebilir.");
-      return;
-    }
     const el = focusBody();
     if (!el) return;
+    const a = closestIn(el, "a");
     const sel = window.getSelection();
-    const collapsed = !sel || !sel.rangeCount || sel.isCollapsed;
-    const node = sel && sel.rangeCount ? sel.anchorNode : null;
-    const anchor = node
-      ? (node.nodeType === 1 ? (node as HTMLElement) : node.parentElement)?.closest("a")
-      : null;
+    rangeRef.current = sel?.rangeCount ? sel.getRangeAt(0).cloneRange() : rangeRef.current;
+    setLink({ text: a?.textContent ?? sel?.toString() ?? "", url: a?.getAttribute("href") ?? "", editing: !!a });
+  }, [focusBody, readOnly]);
 
-    if (collapsed && anchor) {
-      anchor.setAttribute("href", url);          // var olan bağlantıyı düzenle
-    } else if (collapsed) {
-      try { document.execCommand("insertHTML", false, `<a href="${escapeHtml(url)}">${escapeHtml(url)}</a>`); } catch { /* yoksay */ }
-    } else {
-      try { document.execCommand("createLink", false, url); } catch { /* yoksay */ }
-    }
-    setPanel(null);
-    touch();
-    refreshFmt();
-  }, [focusBody, linkUrl, refreshFmt, touch]);
+  const applyLink = useCallback((text: string, url: string) => {
+    setLink(null);
+    /* Pencere kapanınca odak düğmeye döner; seçim ondan SONRA geri konur. */
+    window.requestAnimationFrame(() => {
+      const el = focusBody();
+      if (!el) return;
+      const a = closestIn(el, "a");
+      const sel = window.getSelection();
+      if (a) {
+        a.setAttribute("href", url);
+        if (a.textContent !== text) a.textContent = text;
+      } else if (sel && !sel.isCollapsed && sel.toString() === text) {
+        try { document.execCommand("createLink", false, url); } catch { /* yoksay */ }
+      } else {
+        try { document.execCommand("insertHTML", false, `<a href="${escapeHtml(url)}">${escapeHtml(text)}</a>`); } catch { /* yoksay */ }
+      }
+      touch();
+      refreshFmt();
+    });
+  }, [focusBody, refreshFmt, touch]);
 
   const removeLink = useCallback(() => {
-    const el = focusBody();
-    if (!el) return;
-    const sel = window.getSelection();
-    const node = sel && sel.rangeCount ? sel.anchorNode : null;
-    const anchor = node
-      ? (node.nodeType === 1 ? (node as HTMLElement) : node.parentElement)?.closest("a")
-      : null;
-    if (anchor && sel) {
-      const r = document.createRange();
-      r.selectNodeContents(anchor);
-      sel.removeAllRanges();
-      sel.addRange(r);
-    }
-    try { document.execCommand("unlink"); } catch { /* yoksay */ }
-    setPanel(null);
-    touch();
-    refreshFmt();
+    setLink(null);
+    window.requestAnimationFrame(() => {
+      const el = focusBody();
+      const a = closestIn(el, "a");
+      if (a) window.getSelection()?.selectAllChildren(a);
+      try { document.execCommand("unlink"); } catch { /* yoksay */ }
+      touch();
+      refreshFmt();
+    });
   }, [focusBody, refreshFmt, touch]);
 
   /* ── Tablo ──────────────────────────────────────────────────────────── */
-
-  const insertTable = useCallback(() => {
-    if (readOnly) return;
-    /* İç içe tablo YOK: hücrenin içine tablo eklenince `table-layout:fixed`
-       ile iç tablo hücreyi taşırıyor ve Word çıktısı da bozuluyordu. */
-    if (currentCell(bodyRef.current)) {
-      setError("Tablonun içine tablo eklenemez. Önce tablonun dışına çıkın.");
-      return;
-    }
-    const el = focusBody();
-    if (!el) return;
-    setError(null);
-    ensureParagraphs(el);
-    const head = `<tr>${"<th><br></th>".repeat(3)}</tr>`;
-    const row = `<tr>${"<td><br></td>".repeat(3)}</tr>`;
-    try {
-      document.execCommand("insertHTML", false,
-        `<table><thead>${head}</thead><tbody>${row}${row}</tbody></table><p><br></p>`);
-    } catch { /* yoksay */ }
-    touch();
-    refreshFmt();
-  }, [focusBody, readOnly, refreshFmt, touch]);
 
   const addRow = useCallback((where: "above" | "below") => {
     const cell = currentCell(bodyRef.current);
@@ -565,6 +912,7 @@ export function DocEditor({
     } else {
       row.parentElement?.insertBefore(fresh, where === "above" ? row : row.nextSibling);
     }
+    if (fresh.cells[cell.cellIndex]) caretIn(fresh.cells[cell.cellIndex]);
     touch();
   }, [touch]);
 
@@ -573,12 +921,11 @@ export function DocEditor({
     const table = cell?.closest("table");
     if (!cell || !table) return;
     const at = where === "left" ? cell.cellIndex : cell.cellIndex + 1;
-    Array.from(table.rows).forEach((r) => {
-      const head = r.parentElement?.tagName === "THEAD";
-      const fresh = document.createElement(head ? "th" : "td");
+    keepWidths(table, at, 1, () => Array.from(table.rows).forEach((r) => {
+      const fresh = document.createElement(r.cells[Math.min(at, r.cells.length - 1)]?.tagName === "TH" ? "th" : "td");
       fresh.appendChild(document.createElement("br"));
       r.insertBefore(fresh, r.cells[at] ?? null);
-    });
+    }));
     touch();
   }, [touch]);
 
@@ -606,7 +953,7 @@ export function DocEditor({
       !(await ask({ message: "Bu sütun ve içindeki metin silinsin mi?", confirmLabel: "Sütunu sil", tone: "danger" }))) return;
     const firstRow = table.rows[0];
     if (firstRow && firstRow.cells.length <= 1) table.remove();
-    else Array.from(table.rows).forEach((r) => r.cells[index]?.remove());
+    else keepWidths(table, index, -1, () => Array.from(table.rows).forEach((r) => r.cells[index]?.remove()));
     touch();
     refreshFmt();
   }, [ask, refreshFmt, touch]);
@@ -615,46 +962,113 @@ export function DocEditor({
     const table = currentCell(bodyRef.current)?.closest("table");
     if (!table) return;
     if (!(await ask({ message: "Tablo tümüyle silinsin mi?", confirmLabel: "Tabloyu sil", tone: "danger" }))) return;
+    const next = table.nextElementSibling ?? table.previousElementSibling;
     table.remove();
+    if (next) { bodyRef.current?.focus({ preventScroll: true }); caretIn(next); }
     touch();
     refreshFmt();
   }, [ask, refreshFmt, touch]);
 
-  /* ── Görsel ─────────────────────────────────────────────────────────── */
-
-  /* Kapı BURADA durur, seçicide değil: yapıştırma yolu (onPaste) da aynı
-     yerden geçsin — panodan gelen ekran görüntüsü de korumasız kalmasın. */
-  const insertImage = useCallback(async (file: File) => {
-    setError(null);
-    setBusyImage(true);
-    try {
-      /* YAZI YOLU FÖY YOLUNDAN AYRI AYARLANIR. Föy fotoğrafı için doğru olan
-         (JPEG · 1600px · 0,72) belge görseli için yanlıştı: JPEG'in alfa kanalı
-         olmadığı için saydam PNG — macOS pencere ekran görüntüsü, şeffaf logo —
-         zeminini kaybediyor, 1600px + 0,72 ise yüksek-DPI ekran görüntüsündeki
-         METNİ okunmaz hâle getiriyordu. WEBP saydamlığı taşır; belge görseli
-         okunmak içindir, bu yüzden daha büyük ve daha az bozulmuş kalır. */
-      const prep = await prepareImageUpload(file, { accept: DOC_IMAGE_TYPES, mimeType: "image/webp", maxDim: 2000, quality: 0.85 });
-      if ("error" in prep) { setError(prep.error); return; }
-      const fd = new FormData();
-      fd.append("file", prep.file);
-      const res = await uploadDocImage(fd);
-      if ("error" in res) { setError(res.error); return; }
-      focusBody();
-      try { document.execCommand("insertHTML", false, `<img src="${escapeHtml(res.url)}" alt="" />`); } catch { /* yoksay */ }
-      touch();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Görsel yüklenemedi.");
-    } finally {
-      if (mountedRef.current) setBusyImage(false);
+  /** İlk satır başlık satırı olur (kalın, gri) ya da düz satıra döner. */
+  const toggleHeadRow = useCallback(() => {
+    const cell = currentCell(bodyRef.current);
+    const first = cell?.closest("table")?.rows[0];
+    if (!cell || !first) return;
+    const at = first === cell.parentElement ? cell.cellIndex : -1;
+    const tag = first.querySelector("th") ? "td" : "th";
+    for (const c of Array.from(first.cells)) {
+      const n = document.createElement(tag);
+      for (const a of Array.from(c.attributes)) n.setAttribute(a.name, a.value);
+      n.append(...Array.from(c.childNodes));
+      c.replaceWith(n);
     }
-  }, [focusBody, touch]);
+    if (at >= 0 && first.cells[at]) caretIn(first.cells[at], true);
+    touch();
+    refreshFmt();
+  }, [refreshFmt, touch]);
 
-  function onPickImage(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (file) void insertImage(file);
-  }
+  /* Sütun çizgisini sürüklemek (fare). */
+  useEffect(() => {
+    const el = bodyRef.current;
+    return el && !readOnly ? columnResizer(el, touch) : undefined;
+  }, [readOnly, touch]);
+
+  const shadeCells = useCallback((hex: string | null) => {
+    const el = bodyRef.current;
+    const table = currentCell(el)?.closest("table");
+    const range = el && liveRange(el, rangeRef.current);
+    if (!table || !range) return;
+    for (const c of Array.from(table.querySelectorAll<HTMLElement>("td,th"))) {
+      if (!range.intersectsNode(c)) continue;
+      if (hex) c.style.backgroundColor = hex; else c.style.removeProperty("background-color");
+      if (!c.getAttribute("style")) c.removeAttribute("style");
+    }
+    touch();
+  }, [touch]);
+
+  /* ── Resim ──────────────────────────────────────────────────────────── */
+
+  const imageWidth = useCallback((percent: number) => {
+    const el = imgRef.current;
+    if (!el) return;
+    el.style.width = `${percent}%`;
+    el.style.height = "auto";
+    touch();
+  }, [touch]);
+
+  const removeImage = useCallback(() => {
+    const el = imgRef.current;
+    if (!el) return;
+    const sel = window.getSelection();
+    const r = document.createRange();
+    r.selectNode(el);
+    bodyRef.current?.focus({ preventScroll: true });
+    sel?.removeAllRanges();
+    sel?.addRange(r);
+    setImg(null);
+    try { document.execCommand("delete"); } catch { /* yoksay */ }
+    touch();
+    refreshFmt();
+  }, [refreshFmt, setImg, touch]);
+
+  /* ── Sayfa yapısı ───────────────────────────────────────────────────── */
+
+  const applySetup = useCallback((s: PageSetup) => {
+    if (readOnly) return;
+    const next = cleanSetup(s);
+    setupRef.current = next;
+    setSetupState(next);
+    touch();
+  }, [readOnly, touch]);
+
+  /* ── Bul ve değiştir ────────────────────────────────────────────────── */
+
+  const showRange = useCallback((r: Range) => {
+    const c = canvasRef.current;
+    if (!c) return;
+    const at = r.getBoundingClientRect(), v = c.getBoundingClientRect();
+    if (at.top < v.top + 60 || at.bottom > v.bottom - 40) c.scrollBy({ top: at.top - v.top - v.height / 3 });
+    if (at.right > v.right - 16 || at.left < v.left + 8) c.scrollBy({ left: at.left - v.left - v.width / 3 });
+  }, []);
+
+  const replaceRange = useCallback((r: Range, text: string) => {
+    const el = bodyRef.current, sel = window.getSelection();
+    if (!el || !sel || readOnly) return;
+    el.focus({ preventScroll: true });
+    sel.removeAllRanges();
+    sel.addRange(r);
+    try { document.execCommand(text ? "insertText" : "delete", false, text); } catch { /* yoksay */ }
+    setVersion((v) => v + 1);
+    touch();
+  }, [readOnly, touch]);
+
+  const closeFind = useCallback((at: Range | null) => {
+    setFind(null);
+    const el = bodyRef.current, sel = window.getSelection();
+    if (!el || !sel) return;
+    el.focus({ preventScroll: true });
+    if (at && el.contains(at.commonAncestorContainer)) { sel.removeAllRanges(); sel.addRange(at); }
+  }, []);
 
   /* ── Arşivden çıkar ─────────────────────────────────────────────────── */
 
@@ -663,88 +1077,175 @@ export function DocEditor({
      arşivden çıkarması gerekir" diyordu ama öyle bir eylem hiç yoktu:
      arşivlenen yazı kalıcı olarak donuyordu. Kural sunucuda (yönetici ya da
      ekleyen); yetkisi olmayana ne yapması gerektiğini söyleyen Türkçe cümle
-     düğmenin yanında çıkar. */
+     uyarı satırında çıkar. */
   const unarchive = useCallback(async () => {
-    setUnarchiveError(null);
+    setNotice(null);
     setUnarchiving(true);
     try {
       const res = await unarchiveOperationDocument(docId);
-      if ("error" in res) { setUnarchiveError(res.error); return; }
+      if ("error" in res) { setNotice(res.error); return; }
       router.refresh();
     } catch {
-      setUnarchiveError("Arşivden çıkarılamadı. Tekrar deneyin.");
+      setNotice("Arşivden çıkarılamadı. Tekrar deneyin.");
     } finally {
       if (mountedRef.current) setUnarchiving(false);
     }
   }, [docId, router]);
 
-  /* ── Yapıştırma ─────────────────────────────────────────────────────── */
+  /* ── Yazı alanının olayları ─────────────────────────────────────────── */
 
-  /** Word / Google Docs'tan gelen biçim KORUNUR ama sunucudaki temizleyicinin
-   *  aynısından geçer: `mso-*`, script, sınıf, kimlik hiçbiri girmez. */
-  function onPaste(e: React.ClipboardEvent<HTMLDivElement>) {
-    if (readOnly) return;
+  /* Silme ve Enter'dan önceki satır içi stiller (bkz. scrubInlined). React'in
+     `onBeforeInput`'u tarayıcının olayı değildir, o yüzden doğrudan dinlenir. */
+  const knownRef = useRef<Set<string> | null>(null);
+  useEffect(() => {
     const el = bodyRef.current;
-    if (!el) return;
-    const dt = e.clipboardData;
+    if (!el || readOnly) return;
+    const before = (e: InputEvent) => { knownRef.current = /^delete|^insertParagraph/.test(e.inputType) ? inlineStyles(el) : null; };
+    el.addEventListener("beforeinput", before);
+    return () => el.removeEventListener("beforeinput", before);
+  }, [readOnly]);
 
-    const image = Array.from(dt.files ?? []).find((f) => f.type.startsWith("image/"));
-    if (image) { e.preventDefault(); void insertImage(image); return; }
-
-    e.preventDefault();
-    const html = dt.getData("text/html");
-    const clean = html ? sanitizeRichText(html) : "";
-    if (clean) {
-      try { document.execCommand("insertHTML", false, clean); } catch { /* yoksay */ }
-      normalizeFontTags(el);
-    } else {
-      const text = dt.getData("text/plain");
-      if (text) { try { document.execCommand("insertText", false, text); } catch { /* yoksay */ } }
+  function onInput(e: React.FormEvent<HTMLDivElement>) {
+    const el = e.currentTarget;
+    const type = (e.nativeEvent as InputEvent).inputType;
+    /* Konu başlığından sonraki paragraf Normal'dir (Word: "sonraki stil"). */
+    if (type === "insertParagraph") {
+      const p = closestIn(el, 'p[data-style="title"],p[data-style="subtitle"]');
+      if (p && !p.textContent) p.removeAttribute("data-style");
     }
+    if (nextSize.current) { realSize(el, nextSize.current); if (type !== "insertParagraph") nextSize.current = null; }
+    /* Her şey silinince yazı yine bir paragrafla başlasın. */
+    if (!el.firstElementChild && !el.textContent) {
+      el.innerHTML = "<p><br></p>";
+      caretIn(el.firstElementChild!);
+    }
+    if (knownRef.current) {
+      scrubInlined(el, knownRef.current);
+      knownRef.current = null;
+    }
+    if (img && !img.isConnected) setImg(null);
+    followRef.current = true;
     touch();
-    refreshFmt();
   }
 
-  /* ── Klavye ─────────────────────────────────────────────────────────── */
+  function onPaste(e: React.ClipboardEvent<HTMLDivElement>) {
+    if (readOnly) return;
+    e.preventDefault();
+    const dt = e.clipboardData;
+    const html = dt.getData("text/html");
+    const images = Array.from(dt.files ?? []).filter((f) => f.type.startsWith("image/"));
+    /* Word'den kopyalanan METİN panoya bir de resmini koyar; metin varsa o girer. */
+    if (images.length && !dt.getData("text/plain").trim()) { void insertImages(images); return; }
+    insertClipboard(html, dt.getData("text/plain"));
+  }
+
+  function onDrop(e: React.DragEvent<HTMLDivElement>) {
+    const images = Array.from(e.dataTransfer.files ?? []).filter((f) => f.type.startsWith("image/"));
+    if (readOnly || !images.length) return;
+    e.preventDefault();
+    const at = caretAt(e.clientX, e.clientY);
+    if (at && e.currentTarget.contains(at.node)) {
+      window.getSelection()?.collapse(at.node, at.offset);
+      refreshFmt();
+    }
+    void insertImages(images);
+  }
+
+  function onMouseDown(e: React.MouseEvent<HTMLDivElement>) {
+    const t = e.target;
+    if (t instanceof HTMLImageElement && !readOnly) {
+      e.preventDefault();
+      const r = document.createRange();
+      r.selectNode(t);
+      e.currentTarget.focus({ preventScroll: true });
+      const sel = window.getSelection();
+      sel?.removeAllRanges();
+      sel?.addRange(r);
+      setImg(t);
+      setTab("image");
+    } else if (img) setImg(null);
+  }
+
+  /** Kenar boşluğuna tıklamak en yakın satıra imleç koyar (Word). */
+  function onSheetDown(e: React.MouseEvent<HTMLDivElement>) {
+    const el = bodyRef.current;
+    if (!el || readOnly || e.button !== 0 || el.contains(e.target as Node)) return;
+    e.preventDefault();
+    setImg(null);
+    const r = el.getBoundingClientRect();
+    const at = caretAt(Math.min(r.right - 3, Math.max(r.left + 2, e.clientX)), Math.min(r.bottom - 3, Math.max(r.top + 2, e.clientY)));
+    el.focus({ preventScroll: true });
+    if (at && el.contains(at.node)) window.getSelection()?.collapse(at.node, at.offset);
+  }
 
   function onKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
     if (readOnly) return;
+    const el = bodyRef.current;
     const mod = e.metaKey || e.ctrlKey;
+    if (e.key === "Escape") {
+      if (painting) { e.preventDefault(); stopPainting(); }
+      else if (img) setImg(null);
+      return;
+    }
     if (mod && !e.altKey) {
       const k = e.key.toLowerCase();
       if (k === "b") { e.preventDefault(); exec("bold"); return; }
       if (k === "i") { e.preventDefault(); exec("italic"); return; }
       if (k === "u") { e.preventDefault(); exec("underline"); return; }
-      if (k === "k") { e.preventDefault(); openLinkPanel(); return; }
       if (k === "y" || (k === "z" && e.shiftKey)) { e.preventDefault(); exec("redo"); return; }
       if (k === "z") { e.preventDefault(); exec("undo"); return; }
+      if (k === "enter") { e.preventDefault(); insertPageBreak(); return; }
+      if (e.shiftKey && (k === ">" || k === ".")) { e.preventDefault(); stepSize(1); return; }
+      if (e.shiftKey && (k === "<" || k === ",")) { e.preventDefault(); stepSize(-1); return; }
+      return;
     }
     if (e.key === "Tab") {
-      const cell = currentCell(bodyRef.current);
-      if (cell) { e.preventDefault(); moveCell(cell, e.shiftKey ? -1 : 1); refreshFmt(); return; }
-      const sel = window.getSelection();
-      const node = sel && sel.rangeCount ? sel.anchorNode : null;
-      const li = node
-        ? (node.nodeType === 1 ? (node as HTMLElement) : node.parentElement)?.closest("li")
-        : null;
-      if (li) { e.preventDefault(); applyIndent(e.shiftKey ? -1 : 1); }
-      // Liste dışında Tab varsayılan kalır: klavye kullanıcısı editörden çıkabilsin.
+      e.preventDefault();
+      const cell = currentCell(el);
+      if (!cell) { applyIndent(e.shiftKey ? -1 : 1); return; }
+      if (!moveCell(cell, e.shiftKey ? -1 : 1)) addRow("below");
+      refreshFmt();
+      return;
+    }
+    if (e.key === "Enter" && !e.shiftKey) {
+      /* Boş alıntı / kod satırında Enter normal paragrafa çıkarır. */
+      const b = closestIn(el, "blockquote,pre");
+      if (b && !(b.textContent ?? "").trim()) { e.preventDefault(); setStyle("normal"); }
+      return;
+    }
+    if (e.key === " " && el) {
+      /* "* " ve "1. " yazınca liste başlar (Word'ün otomatik biçimi). */
+      const p = closestIn(el, "p");
+      const before = p && !p.closest("li,td,th") ? textBeforeCaret(p) : null;
+      const list = before === "*" || before === "-" || before === "•" ? "insertUnorderedList" : before === "1." || before === "1)" ? "insertOrderedList" : null;
+      if (list && p) {
+        e.preventDefault();
+        const sel = window.getSelection()!;
+        const r = sel.getRangeAt(0).cloneRange();
+        r.setStart(p, 0);
+        sel.removeAllRanges();
+        sel.addRange(r);
+        document.execCommand("delete");
+        rangeRef.current = sel.getRangeAt(0).cloneRange();
+        exec(list);
+      }
     }
   }
 
-  /* Ctrl/Cmd+S sayfanın her yerinde çalışsın (başlık alanında da) ve
-     tarayıcının "sayfayı kaydet" penceresi açılmasın. */
+  /* Sayfanın her yerinde çalışan kısayollar (şerit ya da ad kutusu odaktayken
+     de). Yakalama aşamasında: ⌘K genel aramaya, ⌘F ve ⌘S tarayıcıya gitmesin. */
   useEffect(() => {
-    if (readOnly) return;
     const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
-        e.preventDefault();
-        saveNow();
-      }
+      if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+      const k = e.key.toLowerCase();
+      if (k === "f") { e.preventDefault(); setFind((f) => ({ replace: f?.replace ?? false })); }
+      if (readOnly) return;
+      if (k === "s") { e.preventDefault(); saveNow(); }
+      if (k === "k") { e.preventDefault(); openLink(); }
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [readOnly, saveNow]);
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [openLink, readOnly, saveNow]);
 
   /* ── Word olarak indir ──────────────────────────────────────────────── */
 
@@ -754,7 +1255,8 @@ export function DocEditor({
      yedektir — indirme hiçbir durumda boş dönmez. */
   const [busyWord, setBusyWord] = useState(false);
   async function downloadWord() {
-    if (busyWord) return;
+    const el = bodyRef.current;
+    if (busyWord || !el) return;
     const name = (title || "yazi").replace(/[^\p{L}\p{N} _-]/gu, "").trim() || "yazi";
     const save = (blob: Blob, ext: string) => {
       const url = URL.createObjectURL(blob);
@@ -771,17 +1273,16 @@ export function DocEditor({
     };
     setBusyWord(true);
     try {
-      const el = bodyRef.current;
-      if (!el) return;
       const { buildDocx } = await import("@/components/documents/docx-export");
-      save(await buildDocx(title, el), "docx");
+      save(await buildDocx(title, el, setup), "docx");
     } catch {
       const html =
         `<html xmlns:o="urn:schemas-microsoft-com:office:office" ` +
         `xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">` +
         `<head><meta charset="utf-8"><title>${escapeHtml(title)}</title>` +
-        `<style>${WORD_EXPORT_CSS}</style></head>` +
-        `<body><h1>${escapeHtml(title)}</h1>${bodyRef.current?.innerHTML ?? ""}</body></html>`;
+        `<style>${legacyDocCss(setup)}</style></head><body><div class="S">` +
+        cleanHtml(el).replace(/<hr\b[^>]*data-break[^>]*>/gi, `<br clear="all" style="page-break-before:always">`) +
+        `</div></body></html>`;
       save(new Blob(["\uFEFF", html], { type: "application/msword" }), "doc");
     } finally {
       setBusyWord(false);
@@ -790,644 +1291,217 @@ export function DocEditor({
 
   /* ── Görünüm ────────────────────────────────────────────────────────── */
 
-  const blockValue = BLOCK_OPTIONS.some((o) => o.value === fmt.block) ? fmt.block : "p";
+  const actions: WordActions = {
+    undo: () => exec("undo"), redo: () => exec("redo"),
+    cut: () => { focusBody(); document.execCommand("cut"); touch(); },
+    copy: () => { focusBody(); document.execCommand("copy"); },
+    paste: () => void paste(),
+    painter: () => {
+      if (painting) { stopPainting(); return; }
+      const el = focusBody();
+      const f = el && readFmt(el);
+      if (f) { paintRef.current = f; setPainting(true); }
+    },
+    toggle: (cmd) => exec(cmd),
+    align: (a) => exec({ left: "justifyLeft", center: "justifyCenter", right: "justifyRight", justify: "justifyFull" }[a]),
+    font: setFont, size: setSize, stepSize,
+    color: (h) => paintColor("foreColor", h), mark: (h) => paintColor("hiliteColor", h),
+    clear: clearFormat, style: setStyle,
+    indent: applyIndent,
+    spacing: (v) => { eachBlock((b) => { b.style.lineHeight = lineHeightOf(v); }); setFmt((f) => ({ ...f, spacing: v })); },
+    paragraph: setParagraph,
+    find: (replace) => setFind({ replace }),
+    link: openLink, table: insertTable, image: () => imageRef.current?.click(),
+    rule: () => exec("insertHorizontalRule"), pageBreak: insertPageBreak, text: insertText,
+    setup: applySetup,
+    row: addRow, column: addColumn, removeRow: () => void removeRow(), removeColumn: () => void removeColumn(), removeTable: () => void removeTable(),
+    headRow: toggleHeadRow, shade: shadeCells,
+    imageWidth, removeImage,
+    zoom: (z) => changeZoom(z === "100" ? 100 : z === "width" ? Math.min(200, fit) : Math.max(40, Math.min(fit, Math.floor(((view.h - 34) / (box.h + 24)) * 100)))),
+    ruler: () => { setPickedRuler(!showRuler); remember(RULER_KEY, showRuler ? "0" : "1"); },
+    fullscreen: () => { if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen?.().catch(() => setNotice("Tarayıcı tam ekrana izin vermedi.")); },
+  };
+  const css = useMemo(() => printCss(setup), [setup]);
+  const message = notice ?? error;
 
   return (
-    <div className="space-y-3">
-      <style dangerouslySetInnerHTML={{ __html: DOC_CSS }} />
+    <div className={carlito.variable}>
+      <OfficeFrame app="word">
+        <style dangerouslySetInnerHTML={{ __html: DOC_CSS }} />
+        <style dangerouslySetInnerHTML={{ __html: css }} />
+        <style ref={rulesRef} />
 
-      {/* Geri bağlantısı SOLDA, birlikte çalışanlar SAĞDA — aynı satırda.
-          Şerit için ayrı bir satır açmak, yazının başladığı yeri aşağı iter ve
-          sayfanın en değerli kısmından yer çalar. */}
-      <div className="no-print mb-1 flex min-h-8 items-center justify-between gap-2">
-        {backSlot ?? <span />}
-        <PresenceBar channelKey={`doc:${docId}`} me={me} />
-      </div>
+        <OfficeTitleBar
+          app="word"
+          backHref={back}
+          backLabel={backLabel}
+          name={readOnly ? (
+            <span className="truncate px-2 text-[15px] font-medium">{title}</span>
+          ) : (
+            <OfficeName
+              value={title}
+              onChange={(e) => { setTitle(e.target.value); titleRef.current = e.target.value; touch(); }}
+              onBlur={() => { if (dirtyRef.current) saveNow(); }}
+              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); focusBody(); } }}
+              onFocus={(e) => {
+                /* "Adsız yazı" bir ad değil, ad YOKLUĞUNUN etiketi. Kullanıcı
+                   yazmaya başlarken önce onu silmek zorunda kalmasın: odakta
+                   tamamı seçili gelir, ilk harf üzerine yazar. */
+                if (e.target.value.trim() === "Adsız yazı") e.target.select();
+              }}
+              aria-label="Yazının adı"
+              title="Yazının adı — değiştirmek için tıklayın"
+              placeholder="Yazıya bir ad verin"
+              maxLength={300}
+              className="pointer-coarse:h-10"
+            />
+          )}
+          status={
+            <SaveStatus
+              state={readOnly ? "readonly" : conflict ? "conflict" : saving ? "saving" : error ? "error" : dirty ? "dirty" : "saved"}
+              savedTo={savedTo}
+              onSave={saveNow}
+              onReload={() => { leavingRef.current = true; window.location.reload(); }}
+              onOverwrite={overwrite}
+            />
+          }
+          people={<PresenceBar channelKey={`doc:${docId}`} me={me} className="text-ink" />}
+          actions={
+            <>
+              <OfficeBarButton onClick={() => void downloadWord()} disabled={busyWord} title="Word dosyası olarak indir (.docx)" aria-label="Word olarak indir">
+                {busyWord ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <FileDown size={16} aria-hidden />}
+                <span className="max-md:hidden">İndir</span>
+              </OfficeBarButton>
+              <OfficeBarButton onClick={() => window.print()} title={`Yazdır ya da PDF olarak kaydet (${key("P")})`} aria-label="Yazdır">
+                <Printer size={16} aria-hidden />
+                <span className="max-md:hidden">Yazdır</span>
+              </OfficeBarButton>
+            </>
+          }
+        />
 
-      {/* Başlık — belgenin adı, listede bu görünür. Kâğıtta girdi kutusu değil
-          gerçek bir başlık basılır.
+        <WordRibbon
+          tab={tab} onTab={setTab} readOnly={readOnly} fmt={fmt} setup={setup} actions={actions}
+          painting={painting} busyImage={busyImage} lastColor={lastColor} lastMark={lastMark}
+          ruler={showRuler} flow={flow} imageSelected={!!img} fullscreen={fullscreen}
+        />
 
-          ALAN OLDUĞU BELLİ OLMALI. Sıraç (2026-09-17): "Word yazısında başlık
-          kısmı çok anlaşılmıyor, 'Adsız yazı' olarak kalmış — orası daha
-          belirgin olmalı ki kişi orasının isim olduğunu anlasın."
-          Kutu `border-transparent bg-transparent` ile duruyordu: yazı tipi
-          büyük ve kalın olduğu için düz bir SAYFA BAŞLIĞI gibi görünüyordu,
-          tıklanabilir olduğu ancak üstüne gelince anlaşılıyordu. Üstelik yeni
-          belge "Adsız yazı" ADIYLA açıldığı için placeholder hiç
-          görünmüyordu — yani hiçbir ipucu yoktu.
-          Artık üstünde küçük bir etiket var ve kutu her zaman hafif bir
-          zemin/çerçeve taşıyor; salt okunurken ikisi de çizilmez. */}
-      {!readOnly && (
-        <label
-          htmlFor={`doc-title-${docId}`}
-          className="no-print mb-1 block px-2 text-[11.5px] font-semibold uppercase tracking-[0.07em] text-subtle"
-        >
-          Yazının adı
-        </label>
-      )}
-      <input
-        id={`doc-title-${docId}`}
-        value={title}
-        onChange={(e) => { setTitle(e.target.value); titleRef.current = e.target.value; touch(); }}
-        onBlur={() => { if (dirtyRef.current) saveNow(); }}
-        onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); bodyRef.current?.focus(); } }}
-        onFocus={(e) => {
-          /* "Adsız yazı" bir ad değil, ad YOKLUĞUNUN etiketi. Kullanıcı
-             yazmaya başlarken önce onu silmek zorunda kalmasın: odakta
-             tamamı seçili gelir, ilk harf üzerine yazar. */
-          if (e.target.value.trim() === "Adsız yazı") e.target.select();
-        }}
-        disabled={readOnly}
-        aria-label="Yazının adı"
-        placeholder="Yazıya bir ad verin…"
-        className={cn(
-          "no-print w-full rounded-control px-2 py-1 text-[24px] font-semibold tracking-tight text-ink transition-colors duration-150 placeholder:text-subtle",
-          readOnly
-            ? "border border-transparent bg-transparent"
-            : "border border-line bg-surface-muted/60 hover:border-line-strong focus:border-brand-ring focus:bg-surface focus:outline-none focus:ring-2 focus:ring-brand-ring/40",
-        )}
-      />
-      <h1 className="doc-print-title">{title}</h1>
-
-      {error && (
-        <p role="alert" className="no-print anim-fade-down rounded-control border border-danger/30 bg-danger/10 px-3 py-2 text-[12.5px] font-medium text-danger">
-          {error}
-        </p>
-      )}
-      {conflict && (
-        <div role="alert" className="no-print anim-fade-down flex flex-wrap items-center gap-2 rounded-control border border-warning/40 bg-warning/10 px-3 py-2 text-[12.5px] font-medium text-warning">
-          <span className="mr-auto">Başka bir yerde değişti</span>
-          <button
-            type="button"
-            onClick={() => { leavingRef.current = true; window.location.reload(); }}
-            className="inline-flex h-8 items-center rounded-control border border-line-strong bg-surface px-2.5 text-ink transition-colors hover:bg-surface-hover pointer-coarse:h-10"
-          >
-            Yenile
-          </button>
-          <button
-            type="button"
-            onClick={overwrite}
-            className="inline-flex h-8 items-center rounded-control border border-warning/40 px-2.5 text-warning transition-colors hover:bg-warning/10 pointer-coarse:h-10"
-          >
-            Benimkini kaydet
-          </button>
-        </div>
-      )}
-
-      <div className="doc-shell overflow-hidden rounded-card border border-hairline bg-surface shadow-card">
-        {/* Araç çubuğu — telefonda temel satır görünür, gerisi "Daha fazla"
-            düğmesiyle açılır; masaüstünde hepsi zaten açıktır. */}
-        <div className="no-print border-b border-hairline">
-          <div role="toolbar" aria-label="Biçim araçları" className="flex flex-wrap items-center gap-0.5 px-2 py-1.5">
-            {!readOnly && (
-              <>
-                <SelectInput
-                  aria-label="Paragraf biçimi"
-                  title="Paragraf biçimi"
-                  value={blockValue}
-                  onChange={(e) => setBlock(e.target.value)}
-                  className={TOOL_SELECT + " w-[7.75rem]"}
-                >
-                  {BLOCK_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                </SelectInput>
-                <Sep />
-                <Btn icon={Bold} label="Kalın (Ctrl+B)" active={fmt.bold} onClick={() => exec("bold")} />
-                <Btn icon={Italic} label="İtalik (Ctrl+I)" active={fmt.italic} onClick={() => exec("italic")} />
-                <Btn icon={Underline} label="Altı çizili (Ctrl+U)" active={fmt.underline} onClick={() => exec("underline")} />
-                <Sep />
-                <Btn icon={List} label="Madde listesi" active={fmt.ul} onClick={() => exec("insertUnorderedList")} />
-                <Btn icon={ListOrdered} label="Numaralı liste" active={fmt.ol} onClick={() => exec("insertOrderedList")} />
-                <Btn icon={Link2} label="Bağlantı (Ctrl+K)" active={panel === "link" || fmt.link} onClick={openLinkPanel} />
-                <Sep />
-                <Btn icon={Undo2} label="Geri al (Ctrl+Z)" onClick={() => exec("undo")} />
-                <Btn icon={Redo2} label="Yinele (Ctrl+Y)" onClick={() => exec("redo")} />
-                <Btn
-                  icon={SlidersHorizontal}
-                  label={showMore ? "Ek araçları gizle" : "Daha fazla biçim aracı"}
-                  active={showMore}
-                  className="sm:hidden"
-                  onClick={() => setShowMore((v) => !v)}
-                />
-              </>
-            )}
-            <span className="ml-auto flex items-center gap-0.5">
-              <Btn icon={FileDown} label="Word olarak indir (.docx)" onClick={() => void downloadWord()} busy={busyWord} />
-              <Btn icon={Printer} label="Yazdır / PDF olarak kaydet" onClick={() => window.print()} />
-            </span>
+        {readOnly && (
+          <div className="no-print mx-2 mb-1.5 flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 rounded-[8px] bg-warning-soft px-3 py-2 text-[13px] text-ink">
+            {/* Salt okunurluğun TEK sebebi arşivdir (bkz. page.tsx: canEdit). */}
+            <span>Bu yazı arşivlendi, içerik salt okunur.</span>
+            <Button size="sm" variant="secondary" onClick={unarchive} loading={unarchiving}>
+              {!unarchiving && <ArchiveRestore size={14} aria-hidden />} Arşivden çıkar
+            </Button>
           </div>
-
-          {!readOnly && (
-            <div
-              role="toolbar"
-              aria-label="Ek biçim araçları"
-              className={cn(
-                "flex-wrap items-center gap-0.5 border-t border-hairline px-2 py-1.5",
-                showMore ? "flex" : "hidden sm:flex",
-              )}
-            >
-              <SelectInput
-                aria-label="Yazı tipi"
-                title="Yazı tipi"
-                value={fmt.font}
-                onChange={(e) => applyTypography("font", e.target.value)}
-                className={TOOL_SELECT + " w-[8.5rem]"}
-              >
-                <option value="" disabled>Yazı tipi</option>
-                {DOC_FONTS.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}
-              </SelectInput>
-              <SelectInput
-                aria-label="Punto"
-                title="Punto"
-                value={fmt.size}
-                onChange={(e) => applyTypography("size", e.target.value)}
-                className={TOOL_SELECT + " w-[4.25rem]"}
-              >
-                <option value="" disabled>Punto</option>
-                {DOC_FONT_SIZES.map((s) => <option key={s} value={s}>{s}</option>)}
-              </SelectInput>
-              <SelectInput
-                aria-label="Satır aralığı"
-                title="Satır aralığı"
-                value={fmt.spacing}
-                onChange={(e) => applySpacing(e.target.value)}
-                className={TOOL_SELECT + " w-[5.25rem]"}
-              >
-                <option value="" disabled>Aralık</option>
-                {DOC_LINE_SPACING.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-              </SelectInput>
-              <Sep />
-              <Btn icon={Strikethrough} label="Üstü çizili" active={fmt.strike} onClick={() => exec("strikeThrough")} />
-              <Btn icon={Subscript} label="Alt simge" active={fmt.sub} onClick={() => exec("subscript")} />
-              <Btn icon={Superscript} label="Üst simge" active={fmt.sup} onClick={() => exec("superscript")} />
-              <Btn icon={Palette} label="Yazı rengi" active={panel === "text"} onClick={() => setPanel((p) => (p === "text" ? null : "text"))} />
-              <Btn icon={Highlighter} label="Vurgu rengi" active={panel === "mark"} onClick={() => setPanel((p) => (p === "mark" ? null : "mark"))} />
-              <Sep />
-              <Btn icon={AlignLeft} label="Sola hizala" active={fmt.align === "left"} onClick={() => exec("justifyLeft")} />
-              <Btn icon={AlignCenter} label="Ortala" active={fmt.align === "center"} onClick={() => exec("justifyCenter")} />
-              <Btn icon={AlignRight} label="Sağa hizala" active={fmt.align === "right"} onClick={() => exec("justifyRight")} />
-              <Btn icon={AlignJustify} label="İki yana yasla" active={fmt.align === "justify"} onClick={() => exec("justifyFull")} />
-              <Btn icon={IndentDecrease} label="Girintiyi azalt (Shift+Tab)" onClick={() => applyIndent(-1)} />
-              <Btn icon={IndentIncrease} label="Girintiyi artır (Tab)" onClick={() => applyIndent(1)} />
-              <Sep />
-              <Btn icon={TableIcon} label="Tablo ekle (3×3)" onClick={insertTable} />
-              <Btn icon={ImagePlus} label="Görsel ekle" busy={busyImage} onClick={() => !busyImage && imageRef.current?.click()} />
-              <Btn icon={Minus} label="Yatay çizgi" onClick={() => exec("insertHorizontalRule")} />
-              <Btn icon={Eraser} label="Biçimi temizle" onClick={() => exec("removeFormat")} />
-            </div>
-          )}
-
-          {/* Tablo araçları — YALNIZ imleç bir tablonun içindeyken. */}
-          {!readOnly && fmt.inTable && (
-            <div className="anim-fade-down flex flex-wrap items-center gap-0.5 border-t border-hairline bg-surface-muted px-2 py-1.5">
-              <span className="mr-1 pl-1 text-[12px] font-medium text-muted">Tablo</span>
-              <Btn icon={Rows3} label="Üste satır ekle" onClick={() => addRow("above")} />
-              <Btn icon={Rows3} label="Alta satır ekle" flip onClick={() => addRow("below")} />
-              <Btn icon={Columns3} label="Sola sütun ekle" onClick={() => addColumn("left")} />
-              <Btn icon={Columns3} label="Sağa sütun ekle" flip onClick={() => addColumn("right")} />
-              <Sep />
-              <Btn icon={Rows3} label="Satırı sil" danger onClick={() => void removeRow()} />
-              <Btn icon={Columns3} label="Sütunu sil" danger onClick={() => void removeColumn()} />
-              <Btn icon={Trash2} label="Tabloyu sil" danger onClick={() => void removeTable()} />
-            </div>
-          )}
-
-          {/* Renk paleti — istenince açılan tek satır. */}
-          {panel && panel !== "link" && !readOnly && (
-            <div className="anim-fade-down flex flex-wrap items-center gap-1.5 border-t border-hairline bg-surface-muted px-3 py-2">
-              <span className="mr-1 text-[12px] font-medium text-muted">
-                {panel === "mark" ? "Vurgu" : "Yazı rengi"}
-              </span>
-              {DOC_COLORS.map((c) => (
-                <button
-                  key={c.hex}
-                  type="button"
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => applyColor(c.hex)}
-                  title={c.label}
-                  aria-label={c.label}
-                  className="tap-target size-6 rounded-full ring-1 ring-inset ring-line transition-[box-shadow] duration-150 hover:ring-2 hover:ring-line-strong focus-visible:ring-2 focus-visible:ring-brand-ring"
-                  style={{ backgroundColor: c.hex }}
-                />
-              ))}
-              {/* YALNIZ açık olan paletin rengini sıfırlar. Eskiden
-                  `removeFormat` çağırıyordu; o da kalın/italik/punto ve
-                  BAĞLANTILARI siliyordu — etiket "Rengi kaldır" diyordu ama
-                  paragrafın tüm biçimi gidiyordu. Gerçek `removeFormat` araç
-                  çubuğundaki "Biçimi temizle" düğmesinde duruyor. Her iki
-                  değer de temizleyicinin SAFE_COLOR kalıbından geçer. */}
-              <button
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => {
-                  exec(panel === "mark" ? "hiliteColor" : "foreColor",
-                    panel === "mark" ? "transparent" : "#111827");
-                  setPanel(null);
-                }}
-                className="ml-1 h-8 rounded-control px-2 text-[12px] font-medium text-muted transition-colors duration-150 hover:bg-surface hover:text-ink"
-              >
-                Rengi kaldır
-              </button>
-            </div>
-          )}
-
-          {/* Bağlantı — adres kutusu; imleç bir bağlantının içindeyse mevcut
-              adres gelir ve "Kaldır" düğmesi çıkar. */}
-          {panel === "link" && !readOnly && (
-            <div className="anim-fade-down flex flex-wrap items-center gap-2 border-t border-hairline bg-surface-muted px-3 py-2">
-              <TextInput
-                ref={linkRef}
-                value={linkUrl}
-                onChange={(e) => { setLinkUrl(e.target.value); setLinkError(null); }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") { e.preventDefault(); applyLink(); }
-                  if (e.key === "Escape") { e.preventDefault(); setPanel(null); focusBody(); }
-                }}
-                placeholder="https://…"
-                aria-label="Bağlantı adresi"
-                invalid={!!linkError}
-                className="h-8 w-full min-w-0 text-[13px] sm:w-80"
-              />
-              <Button size="sm" onClick={applyLink}>Uygula</Button>
-              {fmt.link && (
-                <Button size="sm" variant="secondary" onClick={removeLink}>
-                  <Link2Off size={14} aria-hidden /> Kaldır
-                </Button>
-              )}
-              <Button size="sm" variant="ghost" onClick={() => { setPanel(null); focusBody(); }}>Vazgeç</Button>
-              {linkError && <span role="alert" className="w-full text-[12px] font-medium text-danger">{linkError}</span>}
-            </div>
-          )}
-
-          {/* GEREKÇE DOĞRU OLMALI. Cümle "yazıyı ekleyen kişiye başvurun"
-              diyordu; oysa sahiplik şartı 20240346 ile kalktı — yazıyı gören
-              herkes düzenliyor. Salt okunurluğun TEK sebebi arşivlenmiş
-              olması (app/(app)/documents/[id]/page.tsx: canEdit). Kullanıcı
-              yanlış kişiye yönlendiriliyordu. Aynı düzeltme tabloda da
-              yapılmıştı (SheetDetailView). */}
-          {readOnly && (
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-hairline bg-surface-muted px-3 py-2 text-[12.5px] text-muted">
-              <span>Bu yazı arşivlendi — içerik salt okunur.</span>
-              <Button size="sm" variant="secondary" onClick={unarchive} loading={unarchiving}>
-                <ArchiveRestore size={14} aria-hidden /> Arşivden çıkar
-              </Button>
-              {unarchiveError && <span role="alert" className="font-medium text-danger">{unarchiveError}</span>}
-            </div>
-          )}
-        </div>
+        )}
+        {message && (
+          <div role="alert" className="no-print anim-fade-down mx-2 mb-1.5 flex shrink-0 items-start gap-2 rounded-[8px] bg-danger-soft px-3 py-2 text-[13px] font-medium text-danger">
+            <AlertCircle size={15} className="mt-0.5 shrink-0" aria-hidden />
+            <span className="min-w-0 flex-1 break-words">{message}</span>
+            <button type="button" aria-label="Kapat" onClick={() => { setNotice(null); if (!notice) setError(null); }} className="tap-target -my-0.5 grid size-6 shrink-0 place-items-center rounded-[5px] hover:bg-danger/10">
+              <X size={14} aria-hidden />
+            </button>
+          </div>
+        )}
 
         <input
-          ref={imageRef}
-          type="file"
-          accept={DOC_IMAGE_ACCEPT}
-          className="hidden"
-          onChange={onPickImage}
+          ref={imageRef} type="file" accept={DOC_IMAGE_ACCEPT} multiple className="hidden"
+          onChange={(e) => { const files = Array.from(e.target.files ?? []); e.target.value = ""; void insertImages(files); }}
         />
 
-        {/* Yazı alanı — SOLA YASLI, tam genişlik (Aslı Hanım, 2026-08-29:
-            "sayfayı etkin, optimum kullan"). */}
-        <div
-          ref={bodyRef}
-          contentEditable={!readOnly}
-          suppressContentEditableWarning
-          onInput={touch}
-          onBlur={() => { if (dirtyRef.current) flushRef.current(); }}
-          onPaste={onPaste}
-          onKeyDown={onKeyDown}
-          onFocus={refreshFmt}
-          onMouseUp={refreshFmt}
-          role="textbox"
-          aria-multiline="true"
-          aria-label="Yazı gövdesi"
-          aria-readonly={readOnly || undefined}
-          data-empty={empty ? "true" : undefined}
-          data-placeholder="Yazmaya başlayın…"
-          className="doc-body min-h-[60vh] w-full outline-none"
-        />
-
-        {/* Durum çubuğu — Word'ün alt şeridi: belgeyi TARİF eder. */}
-        <div className="no-print flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-hairline bg-surface-muted px-3 py-2 text-[12px] text-subtle">
-          <span className="tabular-nums">{counts.words} kelime · {counts.chars} karakter</span>
-          {/* NEREYE kaydedildiği "kaydedildi"nin YANINDA durur.
-              Aslı Hanım (2026-09-07): "Nereye kaydetti?" — otomatik kayıt
-              çalışıyordu ama hedefi söylemediği için ekip dosyayı kaybettiğini
-              sanıyordu. Klasör adı her durumda görünür; kaydetme durumu
-              değiştiğinde de yerinde kalır. */}
-          <span className="ml-auto inline-flex flex-wrap items-center justify-end gap-x-2 gap-y-0.5" aria-live="polite">
-            <span className="inline-flex items-center gap-1.5">
-              {/* Cümle başı BÜYÜK harf ve tablo ekranıyla AYNI sözcükler
-                  (SheetDetailView → SaveStatus): aynı durum iki ekranda iki
-                  ayrı dille yazılıyordu ("kaydediliyor" · "Kaydediliyor…"). */}
-              {saving ? (
-                <><Loader2 size={13} className="animate-spin" aria-hidden /> Kaydediliyor…</>
-              ) : saved ? (
-                <><Check size={13} className="text-success" aria-hidden /> Kaydedildi</>
-              ) : dirty ? (
-                "Kaydedilmedi"
-              ) : readOnly ? (
-                "Salt okunur"
-              ) : (
-                "Tüm değişiklikler kayıtlı"
-              )}
-            </span>
-            {savedTo && (
-              <span className="inline-flex min-w-0 items-center gap-1" title={`Konum: ${savedTo}`}>
-                <FolderOpen size={13} className="shrink-0" aria-hidden />
-                <span className="truncate">{savedTo}</span>
-              </span>
-            )}
-          </span>
-          {!readOnly && (
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={saveNow}
-              disabled={!dirty && !saving}
-              title="Kaydet (Ctrl+S)"
-            >
-              Kaydet
-            </Button>
+        <div className="relative min-h-0 flex-1 print:static">
+          <div ref={canvasRef} data-flow={flow || undefined} onScroll={onScroll} className="doc-canvas h-full overflow-auto overscroll-contain">
+            <div className="doc-zoom" style={{ zoom: factor, width: flow ? undefined : box.w }}>
+              {showRuler && <Ruler setup={setup} left={fmt.left} right={fmt.right} readOnly={readOnly} onSetup={applySetup} onIndent={setParagraph} />}
+              <div ref={sheetRef} className="doc-sheet" onMouseDown={onSheetDown}>
+                <div className="doc-flow">
+                  <div ref={gapsRef} className="doc-gaps" aria-hidden />
+                  <div
+                    ref={bodyRef}
+                    contentEditable={!readOnly}
+                    suppressContentEditableWarning
+                    onInput={onInput}
+                    onBlur={() => { if (dirtyRef.current) flushRef.current(); }}
+                    onPaste={onPaste}
+                    onDrop={onDrop}
+                    onDragOver={(e) => { if (!readOnly && e.dataTransfer.types.includes("Files")) e.preventDefault(); }}
+                    onKeyDown={onKeyDown}
+                    onMouseDown={onMouseDown}
+                    onMouseUp={() => { if (paintRef.current) window.setTimeout(paintSelection, 0); }}
+                    role="textbox"
+                    aria-multiline="true"
+                    aria-label="Yazı gövdesi"
+                    aria-readonly={readOnly || undefined}
+                    data-empty={empty && !readOnly ? "true" : undefined}
+                    data-paint={painting ? "" : undefined}
+                    data-placeholder="Yazmaya başlayın…"
+                    className="doc-body"
+                  />
+                </div>
+                {img && nodes && <ImageBox img={img} sheet={nodes.sheet} onDone={touch} />}
+              </div>
+            </div>
+          </div>
+          {find && (
+            <FindPanel
+              body={nodes?.body ?? null} version={version}
+              replaceMode={find.replace && !readOnly} onReplaceMode={(replace) => setFind({ replace })}
+              onShow={showRange} onReplace={replaceRange} onClose={closeFind}
+            />
           )}
         </div>
-      </div>
 
-      {dialog}
+        <OfficeStatusBar right={<OfficeZoom value={zoom} onChange={changeZoom} />}>
+          {!flow && <span>Sayfa {Math.min(page, pages)} / {pages}</span>}
+          <span>{selected > 0 ? `${selected} / ` : ""}{counts.words.toLocaleString("tr-TR")} sözcük</span>
+          <span className="max-sm:hidden">{counts.chars.toLocaleString("tr-TR")} karakter</span>
+        </OfficeStatusBar>
+
+        <div id={LAYER_ID} />
+        {link && <LinkDialog draft={link} onClose={() => { setLink(null); window.requestAnimationFrame(focusBody); }} onApply={applyLink} onRemove={removeLink} />}
+        {dialog}
+      </OfficeFrame>
     </div>
   );
 }
 
-/* ══════════════════════════════════════════════════════════════════════════
-   Yardımcılar — bileşen DIŞINDA: render içinde tanımlanan bileşen her çizimde
-   yeniden yaratılır, React ağacı söker ve odak kaçar.
-   ══════════════════════════════════════════════════════════════════════════ */
-
-/** İmlecin bulunduğu yerdeki biçim — araç çubuğu "seçili"yi buradan okur. */
-type Fmt = {
-  bold: boolean; italic: boolean; underline: boolean;
-  strike: boolean; sub: boolean; sup: boolean;
-  ul: boolean; ol: boolean;
-  /** formatBlock değeri: "h2" · "h3" · "blockquote" · "pre" · "p" · "" */
-  block: string;
-  align: string;
-  font: string; size: string; spacing: string;
-  link: boolean; inTable: boolean;
-};
-
-const NO_FMT: Fmt = {
-  bold: false, italic: false, underline: false, strike: false, sub: false, sup: false,
-  ul: false, ol: false, block: "", align: "", font: "", size: "", spacing: "",
-  link: false, inTable: false,
-};
-
-function sameFmt(a: Fmt, b: Fmt): boolean {
-  return a.bold === b.bold && a.italic === b.italic && a.underline === b.underline
-    && a.strike === b.strike && a.sub === b.sub && a.sup === b.sup
-    && a.ul === b.ul && a.ol === b.ol && a.block === b.block && a.align === b.align
-    && a.font === b.font && a.size === b.size && a.spacing === b.spacing
-    && a.link === b.link && a.inTable === b.inTable;
-}
-
-type Panel = "text" | "mark" | "link" | null;
-
-/** Bu komutlar CSS üretmeli (<font> ya da <blockquote> değil). */
-const CSS_COMMANDS = new Set([
-  "foreColor", "hiliteColor", "fontName",
-  "justifyLeft", "justifyCenter", "justifyRight", "justifyFull",
-  "indent", "outdent",
-]);
-
-/* Sayfanın kendi H1'i (yazı başlığı) sr-only olduğu için gövdedeki en büyük
-   başlık h2'dir; eski yazılar da bu ölçüde yazıldı. */
-const BLOCK_OPTIONS: { value: string; label: string }[] = [
-  { value: "p", label: "Normal metin" },
-  { value: "h2", label: "Başlık 1" },
-  { value: "h3", label: "Başlık 2" },
-  { value: "h4", label: "Başlık 3" },
-  { value: "blockquote", label: "Alıntı" },
-  { value: "pre", label: "Kod bloğu" },
-];
-
-const BLOCK_SELECTOR = "p,div,h1,h2,h3,h4,h5,h6,li,blockquote,pre,td,th,figcaption";
-const BLOCK_TAGS = new Set([
-  "P", "DIV", "H1", "H2", "H3", "H4", "H5", "H6",
-  "UL", "OL", "BLOCKQUOTE", "PRE", "TABLE", "HR", "FIGURE",
-]);
-
-/** Araç çubuğu açılır listeleri — düğmelerle aynı yükseklikte, dar. */
-const TOOL_SELECT = "h-8 pointer-coarse:h-10 w-auto shrink-0 px-2 pr-7 text-[12.5px]";
-
 /**
- * Kök seviyedeki başıboş metinleri <p> içine alır.
- *
- * Hizalama, girinti ve satır aralığı BLOK üzerinde çalışır; gövdenin ilk
- * satırı çıplak bir metin düğümüyse bu komutlar sessizce hiçbir şey yapmıyordu.
- * Düğümler TAŞINIR (kopyalanmaz), böylece imleç yerinde kalır.
+ * KAYIT DURUMU — mavi çubukta, adın yanında. Ne olduğunu VE nereye
+ * kaydedildiğini söyler (Aslı Hanım, 2026-09-07: "Nereye kaydetti?").
  */
-function ensureParagraphs(el: HTMLElement) {
-  const run: ChildNode[] = [];
-  const wrap = () => {
-    if (!run.length) return;
-    const meaningful = run.some((n) => n.nodeType !== 3 || (n.textContent ?? "").trim() !== "");
-    if (meaningful) {
-      const p = document.createElement("p");
-      el.insertBefore(p, run[0]);
-      for (const n of run) p.appendChild(n);
-    }
-    run.length = 0;
-  };
-  for (const node of Array.from(el.childNodes)) {
-    if (node.nodeType === 1 && BLOCK_TAGS.has((node as HTMLElement).tagName)) wrap();
-    else run.push(node);
-  }
-  wrap();
-}
-
-/** <font> → <span style>. Temizleyici <font> geçirmez; execCommand hâlâ üretir. */
-const FONT_TAG_PT = ["8", "10", "12", "14", "18", "24", "32"];
-function normalizeFontTags(el: HTMLElement) {
-  el.querySelectorAll<HTMLElement>("font").forEach((f) => {
-    const span = document.createElement("span");
-    const face = f.getAttribute("face");
-    const color = f.getAttribute("color");
-    const size = Number(f.getAttribute("size"));
-    if (face) span.style.fontFamily = face;
-    if (color) span.style.color = color;
-    if (size >= 1 && size <= 7) span.style.fontSize = `${FONT_TAG_PT[size - 1]}pt`;
-    while (f.firstChild) span.appendChild(f.firstChild);
-    f.replaceWith(span);
-  });
-}
-
-/** Seçimin dokunduğu EN İÇTEKİ bloklar (dış blok da boyanırsa girinti katlanır). */
-function blocksInSelection(el: HTMLElement): HTMLElement[] {
-  const sel = window.getSelection();
-  if (!sel || !sel.rangeCount) return [];
-  const range = sel.getRangeAt(0);
-  if (!el.contains(range.commonAncestorContainer)) return [];
-  const hit = Array.from(el.querySelectorAll<HTMLElement>(BLOCK_SELECTOR))
-    .filter((n) => range.intersectsNode(n));
-  const inner = hit.filter((n) => !hit.some((o) => o !== n && n.contains(o)));
-  if (inner.length) return inner;
-  const start = range.startContainer;
-  const startEl = start.nodeType === 1 ? (start as HTMLElement) : start.parentElement;
-  const near = startEl?.closest<HTMLElement>(BLOCK_SELECTOR) ?? null;
-  return near && el.contains(near) ? [near] : [];
-}
-
-function currentCell(el: HTMLElement | null): HTMLTableCellElement | null {
-  const sel = window.getSelection();
-  const node = sel && sel.rangeCount ? sel.anchorNode : null;
-  if (!el || !node || !el.contains(node)) return null;
-  const start = node.nodeType === 1 ? (node as Element) : node.parentElement;
-  const cell = start?.closest("td,th") as HTMLTableCellElement | null;
-  return cell && el.contains(cell) ? cell : null;
-}
-
-/** Tabloda Tab ile bir sonraki hücreye geç (Word'deki davranış). */
-function moveCell(cell: HTMLTableCellElement, dir: 1 | -1) {
-  const table = cell.closest("table");
-  if (!table) return;
-  const cells = Array.from(table.querySelectorAll<HTMLTableCellElement>("td,th"));
-  const next = cells[cells.indexOf(cell) + dir];
-  if (!next) return;
-  const sel = window.getSelection();
-  if (!sel) return;
-  const r = document.createRange();
-  r.selectNodeContents(next);
-  r.collapse(true);
-  sel.removeAllRanges();
-  sel.addRange(r);
-}
-
-/** Tarayıcının bildirdiği aileyi listemizdeki değere eşler. */
-function matchFont(computed: string): string {
-  const first = computed.split(",")[0]?.replace(/["']/g, "").trim().toLowerCase() ?? "";
-  if (!first) return "";
-  const key = first.replace(/\s+/g, "");
-  for (const f of DOC_FONTS) {
-    const own = f.value.split(",")[0].replace(/["']/g, "").trim().toLowerCase().replace(/\s+/g, "");
-    if (key === own || key.startsWith(own)) return f.value;
-  }
-  return "";
-}
-
-/** Yazı ve vurgu renkleri — kişi paletiyle aynı aile, uygulama tek renk
- *  dilinde kalsın. Serbest renk seçici bilerek yok: on renk yeter. */
-const DOC_COLORS: { hex: string; label: string }[] = [
-  { hex: "#111827", label: "Siyah" },
-  { hex: "#5a6e8b", label: "Kurşuni" },
-  { hex: "#d82717", label: "Kırmızı" },
-  { hex: "#dc751f", label: "Turuncu" },
-  { hex: "#c08921", label: "Altın" },
-  { hex: "#1e713d", label: "Yeşil" },
-  { hex: "#2b95a2", label: "Turkuaz" },
-  { hex: "#1f63cb", label: "Mavi" },
-  { hex: "#7a3bed", label: "Mor" },
-  { hex: "#ce2a93", label: "Magenta" },
-];
-
-/** Araç çubuğu düğmesi — eşit kare, seçiliyken marka zemini. */
-function Btn({
-  icon: Icon, label, active, busy, danger, flip, className, onClick,
-}: {
-  icon: LucideIcon; label: string; active?: boolean; busy?: boolean;
-  danger?: boolean; flip?: boolean; className?: string; onClick: () => void;
+function SaveStatus({ state, savedTo, onSave, onReload, onOverwrite }: {
+  state: "readonly" | "conflict" | "saving" | "error" | "dirty" | "saved";
+  savedTo: string;
+  onSave: () => void;
+  onReload: () => void;
+  onOverwrite: () => void;
 }) {
+  const solid = "h-7 bg-white px-2.5 text-[var(--office)] hover:bg-white/85 pointer-coarse:h-9";
+  if (state === "conflict") {
+    return (
+      <span role="alert" className="flex items-center gap-1.5">
+        <span className="inline-flex items-center gap-1.5 font-medium text-white max-lg:hidden"><AlertCircle size={14} aria-hidden /> Başka bir yerde değişti</span>
+        <OfficeBarButton onClick={onReload} title="Başka bir yerde değişti — son hâlini aç" className={solid}>Yenile</OfficeBarButton>
+        <OfficeBarButton onClick={onOverwrite} title="Ekrandaki hâli kaydet" className={cn(solid, "bg-white/20 text-white hover:bg-white/30")}>Benimkini kaydet</OfficeBarButton>
+      </span>
+    );
+  }
+  if (state === "error") {
+    return (
+      <span role="alert" className="flex items-center gap-1.5">
+        <span className="inline-flex items-center gap-1.5 font-medium text-white max-sm:hidden"><CloudOff size={14} aria-hidden /> Kaydedilemedi</span>
+        <OfficeBarButton onClick={onSave} className={solid}><RotateCw size={13} aria-hidden /> Tekrar dene</OfficeBarButton>
+      </span>
+    );
+  }
+  const label = { readonly: "Salt okunur", saving: "Kaydediliyor…", dirty: "Kaydedilmedi", saved: `Kaydedildi · ${savedTo}` }[state];
   return (
-    <IconButton
-      size="sm"
-      aria-label={label}
-      title={label}
-      aria-pressed={active}
-      aria-busy={busy || undefined}
-      onMouseDown={(e) => e.preventDefault()}  // seçim kaybolmasın
-      onClick={onClick}
-      className={cn(
-        active && "bg-brand-soft text-brand-strong hover:bg-brand-soft hover:text-brand-strong",
-        danger && "text-danger hover:bg-danger/10 hover:text-danger",
-        className,
-      )}
-    >
-      {busy
-        ? <Loader2 size={15} className="animate-spin" aria-hidden />
-        : <Icon size={15} className={cn(flip && "rotate-180")} aria-hidden />}
-    </IconButton>
+    <span aria-live="polite" className="flex items-center gap-1.5" title={state === "saved" ? `Konum: ${savedTo}` : undefined}>
+      {state === "saving" && <Loader2 size={13} className="animate-spin" aria-hidden />}
+      {state === "saved" && <Check size={14} aria-hidden />}
+      <span className="max-w-[320px] truncate max-md:sr-only">{label}</span>
+      {state === "dirty" && <OfficeBarButton onClick={onSave} className="h-7 px-2 underline-offset-2 hover:underline">Kaydet</OfficeBarButton>}
+    </span>
   );
 }
-
-function Sep() {
-  return <span aria-hidden className="mx-1 h-5 w-px shrink-0 bg-line" />;
-}
-
-function escapeHtml(v: string): string {
-  return v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-}
-
-/** Word'de açılan .doc çıktısı kendi stilini taşır (ekrandaki CSS gitmiyor). */
-const WORD_EXPORT_CSS = `
-body{font-family:Calibri,Arial,sans-serif;font-size:${DOC_BASE_FONT_PT}pt;line-height:${DOC_BASE_LINE_HEIGHT};color:#111}
-h1{font-size:22pt}h2{font-size:16pt}h3{font-size:13.5pt}h4{font-size:12pt}
-table{border-collapse:collapse;width:100%}
-td,th{border:1px solid #9aa3a8;padding:4pt 6pt;vertical-align:top}
-th{background:#eef2f3;text-align:left}
-blockquote{margin-left:0;padding-left:10pt;border-left:3pt solid #9aa3a8;color:#444}
-pre{font-family:Consolas,monospace;background:#f2f4f5;padding:6pt;white-space:pre-wrap}
-hr{border:0;border-top:1px solid #9aa3a8}
-img{max-width:100%}
-`;
-
-/**
- * Gövde tipografisi + A4 çıktısı.
- *
- * Tailwind'in `[&_x]:` varyantları yerine düz CSS: kural sayısı yirmiyi geçiyor
- * ve aynı kuralların YAZDIRMA karşılığı gerekiyor. Renkler globals.css'teki
- * belirteçlerden okunur — ayrı bir palet doğmasın.
- */
-const DOC_CSS = `
-.doc-print-title{display:none}
-/* overflow-x:auto — Word/web'den yapıştırılan satır içi genislikler 375px'te
-   SAYFA govdesini kaydiriyordu; genis icerik artik kendi kabinda kayar.
-   Yazdirmada globals.css'teki "overflow:visible" kurali bunu serbest birakir. */
-.doc-body{position:relative;padding:24px 20px;font-size:${DOC_BASE_FONT_PT}pt;line-height:${DOC_BASE_LINE_HEIGHT};color:var(--text);word-break:break-word;overflow-x:auto}
-@media (min-width:640px){.doc-body{padding:28px 32px}}
-.doc-body[data-empty="true"]::before{content:attr(data-placeholder);position:absolute;top:24px;left:20px;color:var(--text-subtle);pointer-events:none}
-@media (min-width:640px){.doc-body[data-empty="true"]::before{top:28px;left:32px}}
-.doc-body>*:first-child{margin-top:0}
-.doc-body p{margin:0 0 .6em}
-.doc-body h1{font-size:22pt}
-.doc-body h2{font-size:16pt}
-.doc-body h3{font-size:13.5pt}
-.doc-body h4{font-size:12pt}
-.doc-body h1,.doc-body h2,.doc-body h3,.doc-body h4,.doc-body h5,.doc-body h6{font-weight:640;line-height:1.3;margin:1.1em 0 .35em;letter-spacing:-0.01em}
-.doc-body ul{list-style:disc;padding-left:1.7em;margin:0 0 .6em}
-.doc-body ol{list-style:decimal;padding-left:1.7em;margin:0 0 .6em}
-.doc-body ul ul{list-style:circle}.doc-body ul ul ul{list-style:square}
-.doc-body ol ol{list-style:lower-alpha}.doc-body ol ol ol{list-style:lower-roman}
-.doc-body li{margin:.15em 0}
-.doc-body li>ul,.doc-body li>ol{margin:.15em 0}
-.doc-body blockquote{margin:.8em 0;padding-left:.9em;border-left:3px solid var(--border-strong);color:var(--text-muted)}
-.doc-body pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10.5pt;background:var(--surface-sunken);border-radius:8px;padding:10px 12px;white-space:pre-wrap;margin:.8em 0}
-.doc-body code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em;background:var(--surface-sunken);border-radius:4px;padding:1px 4px}
-.doc-body pre code{background:none;padding:0}
-.doc-body hr{border:0;border-top:1px solid var(--border);margin:1.1em 0}
-.doc-body a{color:var(--brand);text-decoration:underline}
-.doc-body img{max-width:100%;height:auto;border-radius:8px;margin:.6em 0}
-/* max-width ayri bir ozellik: satir ici width'i !important'siz sinirlar,
-   table-layout:fixed ile sutunlar sikisip sigar. */
-.doc-body table{border-collapse:collapse;width:100%;max-width:100%;margin:.8em 0;table-layout:fixed}
-.doc-body th,.doc-body td{border:1px solid var(--border);padding:6px 8px;vertical-align:top}
-.doc-body th{background:var(--surface-muted);font-weight:640;text-align:left}
-.doc-body sub,.doc-body sup{font-size:.72em;line-height:0}
-.doc-body:focus{outline:none}
-@page{size:A4 portrait;margin:18mm 16mm}
-@media print{
-  .doc-shell{border:0!important;box-shadow:none!important;border-radius:0!important;background:#fff!important}
-  .doc-body{padding:0!important;min-height:0!important;font-size:11.5pt;color:#000}
-  .doc-print-title{display:block!important;font-size:20pt;font-weight:700;margin:0 0 10pt;color:#000}
-  .doc-body a{color:#000}
-  .doc-body h1,.doc-body h2,.doc-body h3,.doc-body h4{break-after:avoid;page-break-after:avoid}
-  .doc-body p,.doc-body li{orphans:2;widows:2}
-  .doc-body img,.doc-body table,.doc-body pre,.doc-body blockquote{break-inside:avoid;page-break-inside:avoid}
-  .doc-body th{background:#eef2f3!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .doc-body th,.doc-body td{border:1px solid #888!important}
-}
-`;

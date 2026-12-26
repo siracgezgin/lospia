@@ -51,12 +51,17 @@ const ALLOWED_TAGS = new Set([
   "img", "figure", "figcaption",
 ]);
 
-/** Öznitelik taşımayan etiketler (br · hr · col dışında hepsi `style` alır). */
+/** Öznitelik taşımayan etiketler (br dışında hepsi `style` alır). */
 const NO_ATTR_TAGS = new Set(["br"]);
 
 /** Etiket başına EK öznitelikler; `style` aşağıda otomatik eklenir.
  *  Burada olmayan hiçbir öznitelik geçmez — `on*`, `srcdoc`, `class`, `id` dahil. */
 const EXTRA_ATTRS: Record<string, string[]> = {
+  /* Word ekranının üç işareti (components/documents/word): sayfa yapısı,
+     elle konan sayfa sonu ve etiketi olmayan paragraf stilleri. */
+  div: ["data-page"],
+  hr: ["data-break"],
+  p: ["data-style"],
   a: ["href", "title"],
   img: ["src", "alt", "width", "height"],
   td: ["colspan", "rowspan"],
@@ -71,10 +76,18 @@ function allowedAttrs(tag: string): string[] {
 
 const SAFE_URL = /^(https?:|mailto:)/i;
 
+/** İşaretlerin izinli değerleri — kalıba uymayan işaret hiç yazılmaz. */
+const MARK_VALUES: Record<string, RegExp> = {
+  "data-page": /^[pl]( \d{1,2}(\.\d{1,2})?){4}$/,
+  "data-break": /^page$/,
+  "data-style": /^(title|subtitle|nospacing)$/,
+};
+
 /** #abc · #aabbcc · rgb(…) · rgba(…) · kırmızı gibi tek kelime isim. */
 const SAFE_COLOR = /^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%/]+\)|[a-z]{3,24})$/i;
 /** 0 · 12px · 1.5rem · 40% — negatifi de kabul (girinti azaltma). */
 const SAFE_LENGTH = /^-?\d{1,4}(\.\d{1,3})?(px|pt|em|rem|%|ch|in|cm|mm)?$/i;
+const SAFE_SPACE = /^\d{1,3}(\.\d{1,3})?(px|pt|em|cm)?$/i;
 
 /**
  * İzinli `style` bildirimleri — her biri KENDİ değer kalıbıyla.
@@ -99,6 +112,9 @@ const STYLE_RULES: Record<string, RegExp> = {
   "line-height": /^(normal|\d{1,2}(\.\d{1,3})?(px|pt|em|rem|%)?)$/i,
   "margin-left": SAFE_LENGTH,
   "margin-right": SAFE_LENGTH,
+  /* Paragraf aralığı (Word: Önce / Sonra) — eksi değer metni üst üste bindirir. */
+  "margin-top": SAFE_SPACE,
+  "margin-bottom": SAFE_SPACE,
   "padding-left": SAFE_LENGTH,
   "width": SAFE_LENGTH,
   "height": SAFE_LENGTH,
@@ -187,6 +203,8 @@ function rebuildAttrs(tag: string, raw: string): string {
       const n = Number(value);
       if (!Number.isInteger(n) || n < 1 || n > 5000) continue;
       out.push(`${name}="${n}"`);
+    } else if (MARK_VALUES[name]) {
+      if (MARK_VALUES[name].test(value)) out.push(`${name}="${value}"`);
     } else if (name === "style") {
       const style = sanitizeStyle(value);
       if (style) out.push(`style="${escapeAttr(style)}"`);

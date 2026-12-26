@@ -2,7 +2,6 @@ import { notFound } from "next/navigation";
 import { redirectToSignIn } from "@/lib/auth/session-redirect";
 import { requireModuleMember } from "@/lib/modules/context";
 import { AccessDenied } from "@/components/modules/AccessDenied";
-import { BackLink } from "@/components/modules/BackLink";
 import { DocEditor } from "@/components/documents/DocEditor";
 import { getProfile } from "@/lib/supabase/server";
 import { getPersonDisplayName } from "@/lib/utils/person-display";
@@ -17,8 +16,7 @@ export const metadata = { title: "AF Teamwork" };
  * Aslı Hanım (2026-08-28): "Bize sunum yaparken biz buradan açalım, Alev'in
  * mailini okuyalım, revize verelim ve o bir format olarak hazırlansın."
  *
- * Düzenleme izni Doküman Merkezi'nin kuralıyla aynı: yönetici her yazıyı,
- * üye kendi taslağını düzenler; gerisi salt okunur.
+ * Düzenleme izni: arşivlenmemiş yazıyı çalışma alanındaki herkes (aşağıda).
  */
 export default async function TeamworkDocPage({
   params,
@@ -55,8 +53,8 @@ export default async function TeamworkDocPage({
   /* NEREYE KAYDEDİLDİĞİ YAZAR. Aslı Hanım (2026-09-07), yazıyı kapatırken:
      "NEREYE KAYDETTİ?" · "Ama kaydettiğinde kapanması gerekmiyor mu?"
      Editör "kaydedildi" diyordu ama HANGİ klasöre olduğunu söylemiyordu; ekip
-     dosyayı bir daha bulamamaktan çekiniyordu. Klasör adı artık durum
-     çubuğunda, "kaydedildi" ile aynı satırda. */
+     dosyayı bir daha bulamamaktan çekiniyordu. Klasör adı artık başlık
+     çubuğunda, "Kaydedildi"nin yanında. */
   let folderName: string | null = null;
   if (row.folder_id) {
     const { data: folder } = await supabase
@@ -93,20 +91,22 @@ export default async function TeamworkDocPage({
   };
 
   return (
-    <div className="w-full px-4 py-4 sm:px-6 lg:px-8">
-      {/* Başlık uygulama çubuğunda; "Geri" editörün başlık satırında. */}
-      <h1 className="sr-only">AF Teamwork</h1>
+    <>
+      {/* Yazı bütün ekranı kaplar; sayfa başlığı ekran okuyucu içindir. */}
+      <h1 className="sr-only">{row.title}</h1>
       <DocEditor
-        /* "Geri" YAZININ KENDİ KLASÖRÜNE döner, köke değil (bkz.
-           SheetDetailView'daki aynı düzeltme). */
-        backSlot={<BackLink href={row.folder_id ? `/documents?f=${row.folder_id}` : "/documents"} />}
+        key={row.id}
         docId={row.id}
         initialTitle={row.title}
         initialBody={row.body ?? ""}
         savedTo={savedTo}
+        /* "Geri" YAZININ KENDİ KLASÖRÜNE döner, köke değil (bkz.
+           SheetDetailView'daki aynı düzeltme). */
+        backHref={row.folder_id ? `/documents?f=${row.folder_id}` : "/documents"}
+        backLabel={folderName ? `${folderName} klasörüne dön` : "AF Teamwork'e dön"}
         readOnly={!canEdit}
         me={me}
       />
-    </div>
+    </>
   );
 }
